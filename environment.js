@@ -37,7 +37,7 @@
     const rnd = (a, b) => a + Math.random() * (b - a);
 
     /* ---------- 1. Небо: сфера с фото-панорамой + градиент времени суток ---------- */
-    const skyTex = { clear: tex("sky_clear", "sky/sky_clear.jpg"), overcast: tex("sky_overcast", "sky/sky_overcast.jpg"), sunset: tex("sky_sunset", "sky/sky_sunset.jpg") };
+    const skyTex = { clear: tex("sky_clear_ai", "sky/sky_clear_ai.jpg"), overcast: tex("sky_overcast", "sky/sky_overcast.jpg"), sunset: tex("sky_sunset", "sky/sky_sunset.jpg") };
     const skyMat = new THREE.MeshBasicMaterial({ map: skyTex.clear, side: THREE.BackSide, fog: false, depthWrite: false });
     // панорама 2:1 натянута на верхнюю полусферу: горизонт фото совпадает с горизонтом сцены
     const skyGeo = new THREE.SphereGeometry(R * 1.6, 48, 24, 0, Math.PI * 2, 0, Math.PI * .56);

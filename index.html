@@ -652,7 +652,7 @@ function LZIMG(u,fn){const C=LZIMG.c||(LZIMG.c={});let e=C[u];if(!e){e=C[u]={q:[
   if(e.img){try{fn(e.img);}catch(x){console.error(x);}}else if(!e.err)e.q.push(fn);}
 function lzSwap(t,u){LZIMG(u,im=>{t.image=im;t.needsUpdate=true;});}
 var VCCL={};
-function vcHi(kind,t){LZIMG("textures/veh/camo_mask.webp",mk=>LZIMG("textures/veh/camo_detail.webp",dt=>{
+function vcHi(kind,t){LZIMG("textures/veh/camo_mask.webp",mk=>LZIMG("textures/ai/camo_detail.webp",dt=>{
   if(t.__hi||!t.image||!t.image.getContext||!t.__P)return;
   const N=mk.width,px=im=>{const q=document.createElement("canvas");q.width=q.height=N;const g=q.getContext("2d");g.drawImage(im,0,0,N,N);return g.getImageData(0,0,N,N).data;};
   const M0=px(mk),D0=px(dt),P=t.__P.map(h=>{const v=parseInt(String(h).replace("#",""),16);return[v>>16&255,v>>8&255,v&255];});
@@ -3914,7 +3914,7 @@ function brdRam(dt,px,pz){const d=S.drive;if(!d||!d.on)return;const V=ramMine();
   for(const o of ramOthers(V)){const vo=VT[o.vt]||v,po=o.V.phys||{total:vo.mass||20},m2=(po.total||vo.mass||20)*1000,w=new THREE.Vector3();o.V.g.getWorldPosition(w);
     const ov=ramSat(me,ramObbOf(w.x,w.z,(vo.W||3.2)/2,(vo.L||6.5)/2,o.V.g.rotation.y));if(!ov)continue;const to=w.clone().sub(c);to.y=0;if(to.dot(mv)<=0)continue;
     const E=KE(),v1=d.v*m/(m+m2),Eabs=E-.5*(m+m2)*v1*v1;
-    if(o.park&&m>m2*1.4){o.V.g.position.addScaledVector(mv,ov+.05);d.v=v1;d.vp=d.v;}else block();
+    if(o.park&&m>m2*1.4){o.V.g.position.addScaledVector(mv,ov+.05);d.v=v1;d.vp=d.v;}else block();RAM.oh={V:o.V,vt:o.vt,park:!!o.park,dv:Math.abs(o.park&&m>m2*1.4?v1:sp*m/(m+m2))};
     if(!RAM.cool.get(o.V)||now-RAM.cool.get(o.V)>1.2){RAM.cool.set(o.V,now);ramSnd(w);
       ramMsg(`Таран: ${nm} (${mt} т) на ${kmh(sp)} км/ч ударила ${VT[o.vt].n} (${(m2/1000).toFixed(1).replace(".",",")} т). Энергия удара ${MJ(E)}, поглощено в смятии ${MJ(Eabs)}${o.park&&m>m2*1.4?" — машину сдвинуло":" — машины упёрлись"}.`);}}
   /* 2) стойка с листом (режим «Лист брони») */
@@ -3960,6 +3960,112 @@ function ramTick(dt){if(!RAM.tf.length)return;const M=new THREE.Matrix4(),R4=new
     M.toArray(F.mh.instanceMatrix.array,F.i*16);F.mh.instanceMatrix.needsUpdate=true;return F.t<1;});}
 /* таран и для штатного вождения (без героини) */
 if(!BRD.fStepWrapped){BRD.fStepWrapped=1;const _rd=driveTick;driveTick=function(dt){if(BRD.fStep)return _rd(dt);const d=S.drive,px=d.x,pz=d.z;_rd(dt);try{if(d.on&&S.veh)brdRam(dt,px,pz);}catch(e){if(!BRD.er6){BRD.er6=1;console.error(e);}}};}
+/* ===== v41: механика своей машины во всех режимах («Лист брони», «Бронемашина», «Здание»).
+   1) Таран бьёт и по тарану: перегрузка экипажа a≈Δv²/(2·s), s≈0,3 м смятия; ходовая, опоры двигателя и ствол — по скорости удара Δv; другая машина в столкновении — тоже.
+   2) Ответный огонь (переключатель в панели своей машины): в «Бронемашине» стреляет машина-мишень (её штатное орудие), в «Здании» — бойцы из стрелкового оружия
+      (7,62 мм 7Н13 / Б-32). Вероятность попадания — дальность, ход своей машины, дымовая завеса, погода и ночь; пробитие — бронепробиваемость выстрела против
+      штатного эквивалента брони её машины (vehEq) с учётом ракурса; заброневое действие — штатные агрегаты, пожар (vehFire) и детонация (vehKill).
+   3) Своя дымовая завеса (штатная vehDeploySmoke), ограниченный БК и топливо, «Ремонт и пополнение».
+   Без героини в машине ничего из этого не работает — штатное поведение режимов не меняется. ===== */
+const MCH={rf:false,rfT:5,ppT:{},bk:new WeakMap(),fuel:new WeakMap(),lp:null,tr:[],hudT:0,dry:false};
+function mchAs(fn){const M=BRD.my;if(!M)return;const sw=!M.sw;if(sw)brdSwap();try{if(!VS)vehReset();return fn();}finally{if(sw)brdSwap();}}
+function mchMine(){const M=BRD.my;if(!M)return null;return M.sw?{V:VEH,VS:VS,vt:S.vt}:{V:M.V,VS:M.VS,vt:M.vt};}
+function mchTgt(){const M=BRD.my;if(!M)return null;return M.sw?{V:M.V,VS:M.VS,vt:M.vt}:{V:VEH,VS:VS,vt:S.vt};}
+function mchBK0(vt){const g=guns[brdGunFor(vt)]||{cal:30},c=g.cal||30;return c>=100?40:c>=70?40:c>=20?300:c>=12?500:2000;}
+function mchFuel0(vt){const m=(VT[vt]&&VT[vt].mass)||20;return m>35?1200:m>18?700:400;}
+function mchBK(V,vt){if(!MCH.bk.has(V))MCH.bk.set(V,mchBK0(vt));return MCH.bk.get(V);}
+function mchFl(V,vt){if(!MCH.fuel.has(V))MCH.fuel.set(V,mchFuel0(vt));return MCH.fuel.get(V);}
+function mchMsg(t){try{if(!S.lock)$("res").textContent=t;}catch(e){}}
+/* --- 1) повреждения при таране --- */
+function ramHurt(V0,vt,dv,who){const v=VT[vt];if(!v||!V0||V0.kill==="cat")return[];const out=[],g=dv*dv/(2*.3)/9.81,crew=v.mods.filter(m=>m.k==="crew"&&!V0.dmg[m.id]);V0.ramN=(V0.ramN||0)+1;
+  if(g>8)crew.forEach(m=>{if(Math.random()<Math.min(.7,(g-8)/20)){V0.dmg[m.id]="травма при таране";V0.crewLost++;out.push(`✖ ${m.n}: травма от удара (перегрузка ≈${Math.round(g)} g)`);}});
+  else if(g>3)out.push(`экипаж тряхнуло (≈${Math.round(g)} g)`);
+  if(v.run&&v.run.kind==="track"){if(dv>4.5&&Math.random()<Math.min(.9,(dv-4.5)/6)){V0.track=(V0.track||0)+1;V0.mob=true;out.push("✖ гусеница слетела/лопнул трак — машина обездвижена");}}
+  else if(dv>3.5&&Math.random()<Math.min(.9,(dv-3.5)/5)){V0.wheels=V0.wheels||{};V0.wheels["ram"+(V0.ramN)]=1;const n=Object.keys(V0.wheels).length;out.push(n>=2?"✖ сломаны рычаги подвески двух колёс — машина обездвижена":"✖ сломан рычаг подвески переднего колеса");if(n>=2)V0.mob=true;}
+  if(dv>8&&!V0.dmg.eng&&Math.random()<Math.min(.8,(dv-8)/10)){V0.dmg.eng=1;V0.mob=true;out.push("✖ сорвало опоры двигателя — двигатель заглох");}
+  if(dv>9&&!V0.fp&&Math.random()<.3){V0.fp=true;V0.dmg.gun=V0.dmg.gun||"таран";out.push("✖ ствол погнут ударом — стрелять из орудия нельзя");}
+  if(V0.crewLost>=v.crew&&!V0.kill){V0.kill="crew";out.push("✖ экипаж выведен из строя");}
+  return out.length?[(who?who+": ":"")+out.join("; ")]:[];}
+if(typeof brdRam==="function"&&!MCH.ramW){MCH.ramW=1;const _bR=brdRam;brdRam=function(dt,px,pz){const d=S.drive;if(!d||!d.on)return _bR(dt,px,pz);const v0=d.v||0;RAM.oh=null;_bR(dt,px,pz);
+  if(!BRD.my)return;/* штатное вождение без героини — как было */
+  const dv=Math.abs(v0-(d.v||0)),now=RAM.t,msgs=[];
+  if(dv>2.5&&(!MCH.rhT||now-MCH.rhT>.8)){MCH.rhT=now;msgs.push(...ramHurt(VS,S.vt,dv,"своя машина"));}
+  const oh=RAM.oh;if(oh&&oh.dv>2.5&&(!MCH.rhO||now-MCH.rhO>.8)){MCH.rhO=now;const M=BRD.my,ovs=oh.park?(BRD.fp&&BRD.fp.VS):(M.sw&&oh.V===M.V?M.VS:null);if(ovs)msgs.push(...ramHurt(ovs,oh.vt,oh.dv,"другая машина"));}
+  if(msgs.length){RAM.log+="\n"+msgs.join("\n");mchMsg(RAM.log);}};}
+/* --- 2) ответный огонь --- */
+function mchPen(cal,dist){/* мм катаной брони по нормали, бронебойный выстрел штатного орудия стрелка */
+  if(cal>=120)return[650*(1-dist/9000),"ke","БОПС"];if(cal>=100)return[600,"ht","ПТУР 9М117 (кумулятивная)"];if(cal>=70)return[300,"ht","кумулятивная граната"];
+  if(cal>=25)return[(cal>=30?75:60)*Math.exp(-dist/2500),"ke","подкалиберный"];if(cal>=12)return[(cal>=14?40:25)*Math.exp(-dist/900),"ke","бронебойно-зажигательная пуля Б-32"];return[12*Math.exp(-dist/500),"ke","пуля 7Н13 / Б-32"];}
+function mchAspect(V,from){V.g.updateMatrixWorld(true);const l=V.g.worldToLocal(from.clone());return Math.atan2(l.x,-l.z)*180/Math.PI;}
+function mchTracer(a,b,col){try{const g=new THREE.BufferGeometry().setFromPoints([a,b]),m=new THREE.LineBasicMaterial({color:col||0xffb050,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}),L=new THREE.Line(g,m);L.renderOrder=999;scene.add(L);MCH.tr.push({L,t:.18});}catch(e){}}
+function mchHit(src,cal,dist,from,big){const H=mchMine();if(!H||!H.V)return;const V=H.V,c=new THREE.Vector3();V.g.getWorldPosition(c);const v=VT[H.vt];
+  /* вероятность попадания */
+  let p=(cal>=100?.85:cal>=20?.6:.35)*Math.exp(-dist/(cal>=100?2600:cal>=20?1600:700));const sp=BRD.my.free?Math.abs(S.drive.v||0):0;if(sp>2)p*=Math.max(.35,1-sp/25);
+  const wx=$("wx")?$("wx").value:"clear";p*=wx==="fog"?.4:(wx==="rain"||wx==="snow")?.75:1;if(S.night)p*=.8;p*=Math.max(.6,1-Math.abs(+$("wind").value||0)/50);
+  const smoke=mchAs(()=>vehSmokeOn());if(smoke)p*=.12;
+  const muz=from.clone(),hit=Math.random()<p,tp=c.clone().add(new THREE.Vector3(R(-1,1),R(.6,1.6),R(-1,1)));
+  if(!hit){tp.add(new THREE.Vector3(R(-6,6),0,R(-6,6)));tp.y=.2;mchTracer(muz,tp,cal>=20?0xffa040:0xffd070);try{puff(tp,false,cal>=100?1.2:.4,0x8a7a60,new THREE.Vector3(0,R(.5,1.5),0),R(1,2));}catch(e){}
+    return{hit:false,txt:`${src}: ${cal>=20?"выстрел":"очередь"} мимо (${Math.round(dist)} м, вероятность ≈${Math.round(p*100)}%${smoke?", мешает дымовая завеса":""})`};}
+  mchTracer(muz,tp,cal>=20?0xffa040:0xffd070);try{puff(tp,false,cal>=100?.9:.35,0xffc070,new THREE.Vector3(0,R(.5,1),0),R(.3,.6));sVeh("clang",tp);}catch(e){}
+  const asp=Math.abs(mchAspect(V,muz)),tur=Math.random()<.4,side=asp>35&&asp<145,rear=asp>=145;
+  const zone=Math.random()<(side?.12:.04)?"run":tur?(side||rear?"turS":"turF"):(rear?"hullR":side?"hullS":"hullF"),off=rear?180-asp:side?Math.abs(90-asp):asp;
+  const [P,kind,nm]=mchPen(cal,dist),msgs=[];
+  mchAs(()=>{const V0=VS;V0.hits++;let sl=0;try{const p0=vehPatches(VT[S.vt]).filter(x=>x.zone===zone).sort((a,b)=>b.w*b.h-a.w*a.h)[0];sl=p0?p0.ang:0;}catch(e){}
+    const ang=Math.acos(Math.max(.08,Math.cos(sl*Math.PI/180)*Math.cos(Math.min(80,off)*Math.PI/180)))*180/Math.PI,eq=vehEq(zone,ang),A=(kind==="ht"?eq.ht*(eq.era?1.8:1):eq.ke*(eq.era?1.15:1))*R(.9,1.1);
+    msgs.push(`${src} → своя машина: попадание в ${(ZN[zone]||zone).toLowerCase()}, ${nm} ≈${Math.round(P)} мм против ≈${Math.round(A)} мм экв. (угол ${Math.round(ang)}°)`);
+    if(zone==="run"){if(cal>=20&&Math.random()<(VT[S.vt].run.kind==="track"?.5:.7)){V0.mob=true;V0.track=(V0.track||0)+1;msgs.push("✖ ходовая разбита — машина обездвижена");}else msgs.push("ходовая выдержала");}
+    else if(P>A){V0.pens++;const v=VT[S.vt],n=cal>=100?3:cal>=20?2:1,pool=v.mods.filter(m=>m.k!=="troops"&&!V0.dmg[m.id]);
+      for(let i=0;i<n&&pool.length;i++){const m=pool.splice((Math.random()*pool.length)|0,1)[0];if(Math.random()>Math.min(.9,.35+(P-A)/Math.max(30,P)))continue;
+        if(m.k==="ammo"){if(Math.random()<(kind==="ht"?.7:.5)*Math.min(1,cal/60)){msgs.push(m.blow?vehBlow(m):vehKill(m,kind==="ht"?"кумулятивная струя":"раскалённые осколки"));break;}else msgs.push(`осколки прошли рядом с боеукладкой — не воспламенилась`);continue;}
+        if(m.k==="fuel"){if(Math.random()<.3*Math.min(1,cal/30))vehFire(m,msgs);else msgs.push(`пробит ${m.n} — течь, без возгорания`);continue;}
+        V0.dmg[m.id]=1;if(m.k==="crew"){V0.crewLost++;msgs.push(`✖ ${m.n} выведен из строя`);}else if(m.k==="engine"){V0.dmg.eng=1;V0.mob=true;msgs.push(`✖ ${m.n} — машина обездвижена`);}
+        else if(m.k==="trans"){V0.mob=true;msgs.push(`✖ ${m.n} — машина обездвижена`);}else if(m.k==="gun"){V0.fp=true;msgs.push(`✖ ${m.n} — огонь из орудия невозможен`);}else msgs.push(`✖ поражён: ${m.n}`);}
+      if(V0.crewLost>=v.crew&&!V0.kill){V0.kill="crew";msgs.push("✖ экипаж своей машины выведен из строя");}}
+    else{msgs.push(cal<20?"пули бьют по броне — не пробила":"броня выдержала");if(cal<20&&Math.random()<.08){V0.dmg.vis=1;msgs.push("разбит прибор наблюдения");}
+      if(cal>=100&&Math.random()<.25){const c2=VT[S.vt].mods.filter(m=>m.k==="crew"&&!V0.dmg[m.id]);if(c2.length){const m=c2[(Math.random()*c2.length)|0];V0.dmg[m.id]="контузия";V0.crewLost++;msgs.push(`✖ ${m.n}: контузия от удара по броне`);}}}
+    if(!V0.kill&&$("mchAuto")&&$("mchAuto").checked&&!vehSmokeOn()){const s=vehDeploySmoke("машина героини под огнём");if(s)msgs.push(s);}});
+  return{hit:true,txt:msgs.join("\n")};}
+function mchShooters(){const L=[];const T=mchTgt();
+  if(S.veh&&T&&T.V&&T.V.g.visible&&T.V.g.parent&&T.VS&&!T.VS.kill&&!T.VS.fp&&!T.VS.mob_gun){const g=guns[brdGunFor(T.vt)]||{cal:30};const c=new THREE.Vector3();T.V.g.getWorldPosition(c);c.y+=(VT[T.vt].top||1.5)+.3;L.push({id:"veh",src:VT[T.vt].n.replace(/\s*\(.*$/,""),cal:g.cal||30,p:c,rl:(g.cal||30)>=100?7.5:(g.cal||30)>=20?1.6:1.2,V:T.V});}
+  if(S.bld&&typeof PPL!=="undefined"&&PPL.L&&BLD&&BLD.g.visible){PPL.L.forEach((P,i)=>{if(P.st||!P.m||!P.m.visible)return;const c=new THREE.Vector3();P.m.getWorldPosition(c);c.y+=1.4;L.push({id:"p"+i,src:"боец ("+(P.role||"стрелок")+")",cal:7.62,p:c,rl:R(2.5,4.5)});});}
+  return L;}
+function mchFire(dt){const H=mchMine();if(!MCH.rf||!H||!H.V||!H.V.g.visible||(H.VS&&H.VS.kill==="cat"))return;const c=new THREE.Vector3();H.V.g.getWorldPosition(c);const L=mchShooters();let txt=[];
+  L.forEach(s=>{const d=s.p.distanceTo(c);if(s.cal<20&&d>800)return;MCH.ppT[s.id]=(MCH.ppT[s.id]==null?R(3,6):MCH.ppT[s.id])-dt;
+    if(s.V&&s.V.turT!==undefined){try{s.V.turT=Math.atan2(c.x-s.p.x,c.z-s.p.z)-s.V.g.rotation.y;}catch(e){}}
+    if(MCH.ppT[s.id]>0)return;MCH.ppT[s.id]=s.rl*R(.9,1.3);const r=mchHit(s.src,s.cal,d,s.p);if(r)txt.push(r.txt);
+    if(s.id==="veh"){try{const T=mchTgt();sVeh&&sVeh("clatter",s.p);}catch(e){}}});
+  if(txt.length){MCH.last=txt.join("\n");mchMsg(MCH.last);}}
+/* --- 3) БК, топливо, дым, ремонт --- */
+if(!MCH.fireW){MCH.fireW=1;const _mF=fireOne;fireOne=function(){const M=BRD.my;if(!M)return _mF();const H=mchMine();
+  const why=mchAs(()=>VS.kill?"машина небоеспособна":VS.fp||VS.dmg.gun?"орудие повреждено":!vehCrewOk()?"экипаж выведен из строя":"");if(why){mchMsg(`Огонь невозможен: ${why}. «Ремонт и БК» — вернуть машину в строй.`);return;}
+  const bk=mchBK(H.V,H.vt);if(bk<=0){mchMsg("Боекомплект израсходован. «Ремонт и БК» — пополнить.");return;}const n0=shots.length;_mF();const n=Math.max(0,shots.length-n0);if(n)MCH.bk.set(H.V,Math.max(0,bk-n));mchHud(true);};}
+if(!MCH.drvW){MCH.drvW=1;const _mD=driveTick;driveTick=function(dt){const d=S.drive;if(BRD.fStep&&MCH.dry&&d&&d.keys){const k=d.keys,u=k.up,dn=k.dn;k.up=k.dn=false;try{return _mD(dt);}finally{k.up=u;k.dn=dn;}}return _mD(dt);};}
+function mchSmoke(){const s=mchAs(()=>{if(!VS.smokeN)return"Дымовые гранаты закончились";const r=vehDeploySmoke("по команде героини");return r||"Завеса уже стоит или экипаж не может её поставить";});mchMsg(s||"");mchHud(true);}
+function mchRepair(){const H=mchMine();if(!H)return;mchAs(()=>{const ns=VS.smokeN,keep={hist:VS.hist};vehReset();VS.hist=keep.hist;});try{vehState();}catch(e){}MCH.bk.set(H.V,mchBK0(H.vt));MCH.fuel.set(H.V,mchFuel0(H.vt));MCH.dry=false;
+  mchMsg(`Своя машина отремонтирована, экипаж заменён, БК ${mchBK0(H.vt)} и топливо ${mchFuel0(H.vt)} л пополнены (как после возвращения в парк).`);mchHud(true);}
+function mchCSS(){if($("mchCss"))return;const st=document.createElement("style");st.id="mchCss";st.textContent=`#mchHud{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:32;max-width:min(96vw,640px);
+background:rgba(14,16,14,.78);color:#e8e4d8;border:1px solid rgba(255,190,60,.45);border-radius:8px;padding:6px 8px;font:500 12px/1.35 var(--ui,'IBM Plex Mono',ui-monospace,monospace);display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:auto}
+#mchHud[hidden]{display:none!important}#mchHud .st{flex:1 1 100%;white-space:normal}#mchHud button{font:inherit;color:#ffbe3c;background:rgba(255,190,60,.1);border:1px solid rgba(255,190,60,.5);border-radius:6px;padding:5px 8px;min-height:32px;cursor:pointer}
+#mchHud button[aria-pressed=true]{background:#ffbe3c;color:#141412}#mchHud label{display:flex;gap:4px;align-items:center;font-size:11px}#mchHud .bad{color:#ff7a5a}
+@media (max-width:520px){#mchHud{font-size:11px;padding:5px 6px;gap:4px;top:calc(env(safe-area-inset-top,0px) + 4px)}#mchHud button{padding:4px 6px;min-height:30px}}`;document.head.appendChild(st);}
+function mchEl(){if($("mchHud"))return;mchCSS();const h=document.createElement("div");h.id="mchHud";h.hidden=true;h.setAttribute("role","status");
+  h.innerHTML='<span class="st" id="mchSt"></span><button type="button" id="mchSmk">Дым</button><button type="button" id="mchRF" aria-pressed="false">Ответный огонь</button><label><input type="checkbox" id="mchAuto" checked>авто-дым</label><button type="button" id="mchRep">Ремонт и БК</button>';
+  document.body.appendChild(h);["pointerdown","touchstart"].forEach(ev=>h.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+  $("mchSmk").onclick=e=>{e.preventDefault();mchSmoke();};$("mchRep").onclick=e=>{e.preventDefault();mchRepair();};
+  $("mchRF").onclick=e=>{e.preventDefault();MCH.rf=!MCH.rf;MCH.ppT={};$("mchRF").setAttribute("aria-pressed",MCH.rf);
+    const L=mchShooters();mchMsg(MCH.rf?(L.length?`Ответный огонь включён: по машине героини стреляют — ${L.length===1?L[0].src:L.length+" стрелков"}. Ход, дым, туман и дальность снижают вероятность попадания.`:"Ответный огонь включён: в этом режиме стрелять в ответ некому (лист брони на стойке) — сработает в «Бронемашине» и «Здании»."):"Ответный огонь выключен.");};}
+function mchHud(force){mchEl();const h=$("mchHud"),H=mchMine(),show=!!(H&&BRD.in&&H.V);h.hidden=!show;if(!show)return;MCH.hudT-=force?1e9:0;if(!force&&MCH.hudT>0)return;MCH.hudT=.25;
+  const v=VT[H.vt],V0=H.VS||{},bk=mchBK(H.V,H.vt),fl=mchFl(H.V,H.vt);
+  const st=V0.kill==="cat"?"уничтожена":V0.kill?"небоеспособна":(V0.mob&&V0.fp)?"обездвижена, орудие выведено":V0.mob?"обездвижена":V0.fp?"орудие выведено":V0.fire?"горит":V0.hits||V0.ramN?"боеспособна":"исправна";
+  $("mchSt").innerHTML=`<b>${v.n.replace(/\s*\(.*$/,"")}</b> · <span class="${/уничт|небо|обезд|выв|горит/.test(st)?"bad":""}">${st}</span> · экипаж ${v.crew-(V0.crewLost||0)}/${v.crew} · БК ${bk} · топливо ${Math.round(fl)} л${MCH.dry?" (сухой бак)":""} · дым ${V0.smokeN==null?"—":V0.smokeN}${V0.hits?` · попаданий ${V0.hits}`:""}`;}
+function mchTick(dt){if(!BRD.my||!BRD.in){if($("mchHud")&&!$("mchHud").hidden)$("mchHud").hidden=true;MCH.lp=null;return;}const H=mchMine();if(!H||!H.V)return;
+  /* топливо: ≈(0,06·m+0,4) л/км на ходу + холостой ход ≈1% мощности в л/ч */
+  const c=new THREE.Vector3();H.V.g.getWorldPosition(c);if(MCH.lp&&MCH.lv===H.V){const dd=Math.min(5,Math.hypot(c.x-MCH.lp.x,c.z-MCH.lp.z)),v=VT[H.vt],f=mchFl(H.V,H.vt),use=dd/1000*(.06*(v.mass||20)+.4)+dt/3600*(v.hp||500)*.01;
+    MCH.fuel.set(H.V,Math.max(0,f-use));MCH.dry=f-use<=0;}MCH.lp=c.clone();MCH.lv=H.V;
+  try{mchFire(dt);}catch(e){if(!MCH.er){MCH.er=1;console.error(e);}}
+  MCH.tr=MCH.tr.filter(t=>{t.t-=dt;t.L.material.opacity=Math.max(0,t.t/.18);if(t.t<=0){scene.remove(t.L);t.L.geometry.dispose();t.L.material.dispose();return false;}return true;});
+  MCH.hudT-=dt;mchHud(false);}
+if(!MCH.htW){MCH.htW=1;const _mH=heroTick;heroTick=function(dt){_mH(dt);try{mchTick(dt);}catch(e){if(!MCH.er2){MCH.er2=1;console.error(e);}}};}
 /* ===== v33: Героиня — реалистичная модель по фото (скелет со скиннингом) (≈1,70 м, длинные платиновые волосы, чёрный комбинезон, белый длинный кардиган, белые кроссовки), ставится на карту, управление от третьего лица ===== */
 const HERO={on:false,place:false,g:null,v:new THREE.Vector3(),vy:0,yaw:0,ph:0,spd:0,air:false,cy:0,cp:.28,cd:3.4,keys:{},joy:{x:0,y:0},run:false,jumpQ:false,save:null,col:[],colT:0,camP:null};
 S.hero=HERO;
@@ -8693,7 +8799,7 @@ ${opt.ceil?"if(vBN.y<-.5)diffuseColor.rgb=uCeil;":""}`);};
   mat.customProgramCacheKey=()=>"btri"+key;return mat;}
 function bMats(){const C={},sm=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:.05},o||{}));
   const brick=bSRGB(bBrickTex(false)),brickN=bBrickTex(true),conc=bSRGB(bConcTex()),tile=bSRGB(bTileTex()),wood=bSRGB(bWoodTex()),acm=bSRGB(bAcmTex()),roof=bSRGB(bRoofTex()),asph=bSRGB(bAsphTex()),pave=bSRGB(bPaveTex());
-  lzSwap(brick,"textures/bld/brick_a.webp");lzSwap(brickN,"textures/bld/brick_a_n.webp");
+  lzSwap(brick,"textures/bld/brick_a.webp");/* v41: текстуры, сгенерированные ИИ (Grok), сведены в бесшовные — асфальт, плитка тротуара, бетон */lzSwap(asph,"textures/ai/asphalt.webp");lzSwap(pave,"textures/ai/paving.webp");lzSwap(conc,"textures/ai/concrete.webp");[asph,pave,conc].forEach(t=>{try{t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}catch(e){}});lzSwap(brickN,"textures/bld/brick_a_n.webp");
   C.brick=bTri(sm(0xffffff,{map:brick,normalMap:brickN,roughness:.92}),2.08,2.1,"brick");
   C.conc=bTri(sm(0xffffff,{map:conc,roughness:.95}),2.4,2.4,"conc");
   C.slab=bTri(sm(0xffffff,{map:tile,roughness:.55}),2.4,2.4,"slab",{ceil:0xe9e7e2});
@@ -11566,7 +11672,7 @@ if(typeof window!=="undefined"&&!window.__noBld)setTimeout(()=>{try{if($("tmode"
 <script>
 window.AIIMG={};(function(){/* сначала новые WebP-текстуры, при ошибке — прежние JPG (массив = цепочка запасных адресов); если не загрузилось ничего — работает процедурная текстура */
 var L={rha:["textures/armor/rha_a.webp","textures/armor/rha.jpg"],cast:["textures/armor/cast_a.webp","textures/armor/cast.jpg"],cer:["textures/armor/cer_a.webp","textures/armor/cer.jpg"],comp:["textures/armor/comp_a.webp","textures/armor/comp.jpg"],
-  rub:["textures/armor/rub_a.webp","textures/armor/rub.jpg"],scorch:"textures/armor/scorch.jpg",ground:["textures/armor/ground_a.webp","textures/armor/ground.jpg"],fireball:"sprites/fx/fireball.png",smoke:"sprites/fx/smoke.png",muzzle:"sprites/fx/muzzle_flash.png",era:["textures/armor/era_a.webp","textures/armor/era.jpg"],
+  rub:["textures/armor/rub_a.webp","textures/armor/rub.jpg"],scorch:"textures/armor/scorch.jpg",ground:["textures/ai/range_ground.webp","textures/armor/ground_a.webp"],fireball:"sprites/fx/fireball.png",smoke:"sprites/fx/smoke.png",muzzle:"sprites/fx/muzzle_flash.png",era:["textures/armor/era_a.webp","textures/armor/era.jpg"],
   mud:["textures/env/mud_a.webp","textures/env/mud.jpg"],gravel:["textures/env/gravel_a.webp","textures/env/gravel.jpg"],grass:["textures/env/grass_a.webp","textures/env/grass.jpg"],grass_n:["textures/env/grass_a_n.webp","textures/env/grass_normal.jpg"],
   conc:["textures/armor/con_a.webp"],wood:["textures/armor/wood_a.webp"],
   rha_n:["textures/armor/rha_a_n.webp","textures/armor/rha_normal.jpg"],cast_n:["textures/armor/cast_a_n.webp","textures/armor/cast_normal.jpg"],cer_n:["textures/armor/cer_a_n.webp","textures/armor/cer_normal.jpg"],comp_n:["textures/armor/comp_a_n.webp","textures/armor/comp_normal.jpg"],
