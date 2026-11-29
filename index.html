@@ -4063,7 +4063,7 @@ function mchTick(dt){if(!BRD.my||!BRD.in){if($("mchHud")&&!$("mchHud").hidden)$(
   const c=new THREE.Vector3();H.V.g.getWorldPosition(c);if(MCH.lp&&MCH.lv===H.V){const dd=Math.min(5,Math.hypot(c.x-MCH.lp.x,c.z-MCH.lp.z)),v=VT[H.vt],f=mchFl(H.V,H.vt),use=dd/1000*(.06*(v.mass||20)+.4)+dt/3600*(v.hp||500)*.01;
     MCH.fuel.set(H.V,Math.max(0,f-use));MCH.dry=f-use<=0;}MCH.lp=c.clone();MCH.lv=H.V;
   try{mchFire(dt);}catch(e){if(!MCH.er){MCH.er=1;console.error(e);}}
-  MCH.tr=MCH.tr.filter(t=>{t.t-=dt;t.L.material.opacity=Math.max(0,t.t/.18);if(t.t<=0){scene.remove(t.L);t.L.geometry.dispose();t.L.material.dispose();return false;}return true;});
+  MCH.tr=MCH.tr.filter(t=>{t.t-=dt;t.L.material.opacity=Math.min(.85,Math.max(0,t.t/.18));if(t.t<=0){scene.remove(t.L);t.L.geometry.dispose();t.L.material.dispose();return false;}return true;});
   MCH.hudT-=dt;mchHud(false);}
 if(!MCH.htW){MCH.htW=1;const _mH=heroTick;heroTick=function(dt){_mH(dt);try{mchTick(dt);}catch(e){if(!MCH.er2){MCH.er2=1;console.error(e);}}};}
 /* ===== v33: Героиня — реалистичная модель по фото (скелет со скиннингом) (≈1,70 м, длинные платиновые волосы, чёрный комбинезон, белый длинный кардиган, белые кроссовки), ставится на карту, управление от третьего лица ===== */
