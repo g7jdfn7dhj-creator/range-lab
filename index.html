@@ -3914,7 +3914,7 @@ function brdRam(dt,px,pz){const d=S.drive;if(!d||!d.on)return;const V=ramMine();
   for(const o of ramOthers(V)){const vo=VT[o.vt]||v,po=o.V.phys||{total:vo.mass||20},m2=(po.total||vo.mass||20)*1000,w=new THREE.Vector3();o.V.g.getWorldPosition(w);
     const ov=ramSat(me,ramObbOf(w.x,w.z,(vo.W||3.2)/2,(vo.L||6.5)/2,o.V.g.rotation.y));if(!ov)continue;const to=w.clone().sub(c);to.y=0;if(to.dot(mv)<=0)continue;
     const E=KE(),v1=d.v*m/(m+m2),Eabs=E-.5*(m+m2)*v1*v1;
-    if(o.park&&m>m2*1.4){o.V.g.position.addScaledVector(mv,ov+.05);d.v=v1;d.vp=d.v;}else block();RAM.oh={V:o.V,vt:o.vt,park:!!o.park,dv:Math.abs(o.park&&m>m2*1.4?v1:sp*m/(m+m2))};
+    if(o.park&&m>m2*1.4){o.V.g.position.addScaledVector(mv,ov+.05);d.v=v1;d.vp=d.v;}else block();RAM.oh={V:o.V,vt:o.vt,park:!!o.park,dv:Math.abs(o.park&&m>m2*1.4?v1:sp*m/(m+m2)),dvs:sp*m2/(m+m2)};
     if(!RAM.cool.get(o.V)||now-RAM.cool.get(o.V)>1.2){RAM.cool.set(o.V,now);ramSnd(w);
       ramMsg(`Таран: ${nm} (${mt} т) на ${kmh(sp)} км/ч ударила ${VT[o.vt].n} (${(m2/1000).toFixed(1).replace(".",",")} т). Энергия удара ${MJ(E)}, поглощено в смятии ${MJ(Eabs)}${o.park&&m>m2*1.4?" — машину сдвинуло":" — машины упёрлись"}.`);}}
   /* 2) стойка с листом (режим «Лист брони») */
@@ -3988,7 +3988,7 @@ function ramHurt(V0,vt,dv,who){const v=VT[vt];if(!v||!V0||V0.kill==="cat")return
   return out.length?[(who?who+": ":"")+out.join("; ")]:[];}
 if(typeof brdRam==="function"&&!MCH.ramW){MCH.ramW=1;const _bR=brdRam;brdRam=function(dt,px,pz){const d=S.drive;if(!d||!d.on)return _bR(dt,px,pz);const v0=d.v||0;RAM.oh=null;_bR(dt,px,pz);
   if(!BRD.my)return;/* штатное вождение без героини — как было */
-  const dv=Math.abs(v0-(d.v||0)),now=RAM.t,msgs=[];
+  const dv=RAM.oh&&RAM.oh.dvs!=null?RAM.oh.dvs:Math.abs(v0-(d.v||0)),now=RAM.t,msgs=[];
   if(dv>2.5&&(!MCH.rhT||now-MCH.rhT>.8)){MCH.rhT=now;msgs.push(...ramHurt(VS,S.vt,dv,"своя машина"));}
   const oh=RAM.oh;if(oh&&oh.dv>2.5&&(!MCH.rhO||now-MCH.rhO>.8)){MCH.rhO=now;const M=BRD.my,ovs=oh.park?(BRD.fp&&BRD.fp.VS):(M.sw&&oh.V===M.V?M.VS:null);if(ovs)msgs.push(...ramHurt(ovs,oh.vt,oh.dv,"другая машина"));}
   if(msgs.length){RAM.log+="\n"+msgs.join("\n");mchMsg(RAM.log);}};}
@@ -4012,7 +4012,7 @@ function mchHit(src,cal,dist,from,big){const H=mchMine();if(!H||!H.V)return;cons
   const [P,kind,nm]=mchPen(cal,dist),msgs=[];
   mchAs(()=>{const V0=VS;V0.hits++;let sl=0;try{const p0=vehPatches(VT[S.vt]).filter(x=>x.zone===zone).sort((a,b)=>b.w*b.h-a.w*a.h)[0];sl=p0?p0.ang:0;}catch(e){}
     const ang=Math.acos(Math.max(.08,Math.cos(sl*Math.PI/180)*Math.cos(Math.min(80,off)*Math.PI/180)))*180/Math.PI,eq=vehEq(zone,ang),A=(kind==="ht"?eq.ht*(eq.era?1.8:1):eq.ke*(eq.era?1.15:1))*R(.9,1.1);
-    msgs.push(`${src} → своя машина: попадание в ${(ZN[zone]||zone).toLowerCase()}, ${nm} ≈${Math.round(P)} мм против ≈${Math.round(A)} мм экв. (угол ${Math.round(ang)}°)`);
+    msgs.push(`${src} → своя машина: попадание — ${(WZN[zone]||zone)}, ${nm} ≈${Math.round(P)} мм против ≈${Math.round(A)} мм экв. (угол ${Math.round(ang)}°)`);
     if(zone==="run"){if(cal>=20&&Math.random()<(VT[S.vt].run.kind==="track"?.5:.7)){V0.mob=true;V0.track=(V0.track||0)+1;msgs.push("✖ ходовая разбита — машина обездвижена");}else msgs.push("ходовая выдержала");}
     else if(P>A){V0.pens++;const v=VT[S.vt],n=cal>=100?3:cal>=20?2:1,pool=v.mods.filter(m=>m.k!=="troops"&&!V0.dmg[m.id]);
       for(let i=0;i<n&&pool.length;i++){const m=pool.splice((Math.random()*pool.length)|0,1)[0];if(Math.random()>Math.min(.9,.35+(P-A)/Math.max(30,P)))continue;
@@ -4027,14 +4027,14 @@ function mchHit(src,cal,dist,from,big){const H=mchMine();if(!H||!H.V)return;cons
   return{hit:true,txt:msgs.join("\n")};}
 function mchShooters(){const L=[];const T=mchTgt();
   if(S.veh&&T&&T.V&&T.V.g.visible&&T.V.g.parent&&T.VS&&!T.VS.kill&&!T.VS.fp&&!T.VS.mob_gun){const g=guns[brdGunFor(T.vt)]||{cal:30};const c=new THREE.Vector3();T.V.g.getWorldPosition(c);c.y+=(VT[T.vt].top||1.5)+.3;L.push({id:"veh",src:VT[T.vt].n.replace(/\s*\(.*$/,""),cal:g.cal||30,p:c,rl:(g.cal||30)>=100?7.5:(g.cal||30)>=20?1.6:1.2,V:T.V});}
-  if(S.bld&&typeof PPL!=="undefined"&&PPL.L&&BLD&&BLD.g.visible){PPL.L.forEach((P,i)=>{if(P.st||!P.m||!P.m.visible)return;const c=new THREE.Vector3();P.m.getWorldPosition(c);c.y+=1.4;L.push({id:"p"+i,src:"боец ("+(P.role||"стрелок")+")",cal:7.62,p:c,rl:R(2.5,4.5)});});}
+  if(S.bld&&typeof PPL!=="undefined"&&PPL.L&&BLD&&BLD.g.visible){PPL.L.forEach((P,i)=>{if(P.st||!P.m||!P.m.visible)return;const c=new THREE.Vector3();P.m.getWorldPosition(c);c.y+=1.4;L.push({id:"p"+i,src:({rifle:"стрелок",mg:"пулемётчик",mp:"автоматчик",sn:"снайпер",gl:"гранатомётчик"}[P.role]||"боец"),cal:7.62,p:c,rl:R(2.5,4.5)});});}
   return L;}
 function mchFire(dt){const H=mchMine();if(!MCH.rf||!H||!H.V||!H.V.g.visible||(H.VS&&H.VS.kill==="cat"))return;const c=new THREE.Vector3();H.V.g.getWorldPosition(c);const L=mchShooters();let txt=[];
   L.forEach(s=>{const d=s.p.distanceTo(c);if(s.cal<20&&d>800)return;MCH.ppT[s.id]=(MCH.ppT[s.id]==null?R(3,6):MCH.ppT[s.id])-dt;
     if(s.V&&s.V.turT!==undefined){try{s.V.turT=Math.atan2(c.x-s.p.x,c.z-s.p.z)-s.V.g.rotation.y;}catch(e){}}
     if(MCH.ppT[s.id]>0)return;MCH.ppT[s.id]=s.rl*R(.9,1.3);const r=mchHit(s.src,s.cal,d,s.p);if(r)txt.push(r.txt);
     if(s.id==="veh"){try{const T=mchTgt();sVeh&&sVeh("clatter",s.p);}catch(e){}}});
-  if(txt.length){MCH.last=txt.join("\n");mchMsg(MCH.last);}}
+  if(txt.length){MCH.last=txt.slice(-4).join("\n");mchMsg(MCH.last);}}
 /* --- 3) БК, топливо, дым, ремонт --- */
 if(!MCH.fireW){MCH.fireW=1;const _mF=fireOne;fireOne=function(){const M=BRD.my;if(!M)return _mF();const H=mchMine();
   const why=mchAs(()=>VS.kill?"машина небоеспособна":VS.fp||VS.dmg.gun?"орудие повреждено":!vehCrewOk()?"экипаж выведен из строя":"");if(why){mchMsg(`Огонь невозможен: ${why}. «Ремонт и БК» — вернуть машину в строй.`);return;}
