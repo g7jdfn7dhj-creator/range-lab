@@ -3920,7 +3920,7 @@ function brdRam(dt,px,pz){const d=S.drive;if(!d||!d.on)return;const V=ramMine();
   /* 2) стойка с листом (режим «Лист брони») */
   try{if(!(BRD.fStep?BRD.svVeh:S.veh)&&!S.bld&&typeof stand!=="undefined"&&stand.visible){const w=new THREE.Vector3();stand.getWorldPosition(w);if(ramSat(me,ramObbOf(w.x,w.z,1.4,.9,0))){
     if(!S.fallen){const E=slow(6e4);S.fallen=true;S.fall=0;S.fallFrom=pivot.rotation.x;try{sFall();}catch(e){}for(let i=0;i<10;i++)try{puff(new THREE.Vector3(w.x+R(-1.2,1.2),.3,w.z+R(-.8,.8)),false,.7,0x9a8c68,new THREE.Vector3(R(-2,2),R(.3,1.2),R(-1,2)),R(2,3.5));}catch(e){}
-      ramMsg(`Таран: ${nm} (${mt} т, ${kmh(sp)} км/ч, ${MJ(E)}) снесла стойку — лист брони опрокинут (≈60 кДж на излом стоек).`);}else block();}}}catch(e){}
+      ramMsg(`Таран: ${nm} (${mt} т, ${kmh(sp)} км/ч, ${MJ(E)}) снесла стойку — лист брони опрокинут (≈60 кДж на излом стоек).`);}else slow(1.5e3);}}}catch(e){}
   /* 3) здание, машины на улице, бойцы — в системе координат здания */
   if(S.bld&&typeof BLD!=="undefined"&&BLD&&BLD.g.visible){BLD.g.updateMatrixWorld(true);const lc=BLD.g.worldToLocal(c.clone()),lf=BLD.g.worldToLocal(c.clone().add(mv)).sub(lc).normalize();
     const lrt=new THREE.Vector3(lf.z,0,-lf.x),reach=L/2+sp*dt+.25;let hitW=null;
