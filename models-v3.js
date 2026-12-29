@@ -19,9 +19,10 @@ function mergeG(list){let nv=0,ni=0;list.forEach(g=>{nv+=g.attributes.position.c
 /* накопитель деталей: геометрия по ключу материала, потом одна сетка на материал */
 function Bld(){this.m={};}
 Bld.prototype.geo=function(k,g,x,y,z,rx,ry,rz,sx,sy,sz){const M=new T3.Matrix4().compose(V(x||0,y||0,z||0),new T3.Quaternion().setFromEuler(new T3.Euler(rx||0,ry||0,rz||0)),V(sx==null?1:sx,sy==null?1:sy,sz==null?1:sz));g.applyMatrix4(M);(this.m[k]=this.m[k]||[]).push(g);return this;};
-Bld.prototype.box=function(k,w,h,d,x,y,z,rx,ry,rz){return this.geo(k,new T3.BoxGeometry(w,h,d),x,y,z,rx,ry,rz);};
-Bld.prototype.cyl=function(k,rt,rb,h,s,x,y,z,rx,ry,rz){return this.geo(k,new T3.CylinderGeometry(rt,rb,h,s||12),x,y,z,rx,ry,rz);};
-Bld.prototype.sph=function(k,r,x,y,z,sx,sy,sz,ws,hs){return this.geo(k,new T3.SphereGeometry(r,ws||10,hs||7),x,y,z,0,0,0,sx,sy,sz);};
+function v45Lod(){return (typeof window!=="undefined"&&window.V45G&&window.V45G.lod!=null)?window.V45G.lod:2;}
+Bld.prototype.box=function(k,w,h,d,x,y,z,rx,ry,rz){const L=v45Lod(),mn=Math.min(w,h,d);const g=(L>=1&&mn>=.045&&T3.RoundedBoxGeometry)?new T3.RoundedBoxGeometry(w,h,d,L>=2?3:2,Math.min(.045,mn*.12)):new T3.BoxGeometry(w,h,d);return this.geo(k,g,x,y,z,rx,ry,rz);};
+Bld.prototype.cyl=function(k,rt,rb,h,s,x,y,z,rx,ry,rz){const L=v45Lod(),sg=Math.max(s||12,L>=3?32:L>=2?24:L>=1?18:12);return this.geo(k,new T3.CylinderGeometry(rt,rb,h,sg),x,y,z,rx,ry,rz);};
+Bld.prototype.sph=function(k,r,x,y,z,sx,sy,sz,ws,hs){const L=v45Lod(),W=Math.max(ws||10,L>=3?28:L>=2?20:L>=1?14:10),H=Math.max(hs||7,L>=3?18:L>=2?14:L>=1?10:7);return this.geo(k,new T3.SphereGeometry(r,W,H),x,y,z,0,0,0,sx,sy,sz);};
 Bld.prototype.flush=function(par,mats,cs){let n=0;for(const k in this.m){const L=this.m[k];if(!L.length)continue;const me=new T3.Mesh(mergeG(L),mats[k]);me.castShadow=me.receiveShadow=cs!==false;me.name="v2:"+k;par.add(me);n+=L.length;}return n;};
 function chaikin(P,it){let p=P.slice();for(let k=0;k<it;k++){const q=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75]);}p=q;}return p;}
 
@@ -104,11 +105,11 @@ function run(C,o){
       [a,b].forEach(m=>{m.rotation.z=Math.PI/2;m.position.set(px,y,z);m.userData.rw=sd;m.userData.rz=z;m.geometry.parameters={radiusTop:wr};g.add(m);});});
     const fz=o.sprF?zb:za,iz=o.sprF?za:zb,sR=r*o.sprK,sy=r;
     [-1,1].forEach(k=>{const m=sh0(new T3.Mesh(starGeo(sR,sR*.84,o.teeth,.04),dark));m.rotation.z=Math.PI/2;m.position.set(px+k*R0.w*.2,sy,fz);m.userData.sp=1;g.add(m);});
-    {const hub=sh0(new T3.Mesh(new T3.CylinderGeometry(sR*.34,sR*.34,R0.w*.62,14),steel));hub.rotation.z=Math.PI/2;hub.position.set(px,sy,fz);hub.userData.sp=1;g.add(hub);
-     const mid=sh0(new T3.Mesh(new T3.CylinderGeometry(sR*.82,sR*.82,R0.w*.3,16),dark));mid.rotation.z=Math.PI/2;mid.position.set(px,sy,fz);mid.userData.sp=1;g.add(mid);}
-    {const ir=r*o.idlK,m=sh0(new T3.Mesh(new T3.CylinderGeometry(ir,ir,R0.w*.5,24),rub));m.rotation.z=Math.PI/2;m.position.set(px,r,iz);m.userData.sp=1;g.add(m);
-     const m2=sh0(new T3.Mesh(new T3.CylinderGeometry(ir*.6,ir*.6,R0.w*.66,16),detM));m2.rotation.z=Math.PI/2;m2.position.set(px,r,iz);m2.userData.sp=1;g.add(m2);}
-    const nR=o.rollers||0,rr=o.rollR||.09;for(let i=0;i<nR;i++){const z=lerp(za+(zb-za)*.12,zb-(zb-za)*.12,(i+.5)/nR);if(o.rollSkip&&o.rollSkip(i))continue;const m=sh0(new T3.Mesh(new T3.CylinderGeometry(rr,rr,R0.w*.42,12),dark));m.rotation.z=Math.PI/2;m.position.set(px,2*r-rr*.55,z);m.userData.sp=1;g.add(m);}
+    {const hub=sh0(new T3.Mesh(new T3.CylinderGeometry(sR*.34,sR*.34,R0.w*.62,v45Lod()>=2?24:16),steel));hub.rotation.z=Math.PI/2;hub.position.set(px,sy,fz);hub.userData.sp=1;g.add(hub);
+     const mid=sh0(new T3.Mesh(new T3.CylinderGeometry(sR*.82,sR*.82,R0.w*.3,v45Lod()>=2?28:18),dark));mid.rotation.z=Math.PI/2;mid.position.set(px,sy,fz);mid.userData.sp=1;g.add(mid);}
+    {const ir=r*o.idlK,m=sh0(new T3.Mesh(new T3.CylinderGeometry(ir,ir,R0.w*.5,v45Lod()>=2?32:24),rub));m.rotation.z=Math.PI/2;m.position.set(px,r,iz);m.userData.sp=1;g.add(m);
+     const m2=sh0(new T3.Mesh(new T3.CylinderGeometry(ir*.6,ir*.6,R0.w*.66,v45Lod()>=2?24:16),detM));m2.rotation.z=Math.PI/2;m2.position.set(px,r,iz);m2.userData.sp=1;g.add(m2);}
+    const nR=o.rollers||0,rr=o.rollR||.09;for(let i=0;i<nR;i++){const z=lerp(za+(zb-za)*.12,zb-(zb-za)*.12,(i+.5)/nR);if(o.rollSkip&&o.rollSkip(i))continue;const m=sh0(new T3.Mesh(new T3.CylinderGeometry(rr,rr,R0.w*.42,v45Lod()>=2?20:14),dark));m.rotation.z=Math.PI/2;m.position.set(px,2*r-rr*.55,z);m.userData.sp=1;g.add(m);}
     o.guards&&o.guards(C,sd,px,r,za,zb);});
   g.userData.beltAnim=d=>belts.forEach(b=>b.anim(d));
   return belts;}
@@ -129,7 +130,7 @@ Bld.prototype.frus=function(k,hw0,hd0,hw1,hd1,h,x,y,z,dz,ry){dz=dz||0;const a=[[
   const q=(i,j,k2,l)=>{T.push([P[i],P[j],P[k2]],[P[i],P[k2],P[l]]);};q(3,2,1,0);q(4,5,6,7);q(0,1,5,4);q(1,2,6,5);q(2,3,7,6);q(3,0,4,7);
   const g=triGeo(T,1);g.applyMatrix4(new T3.Matrix4().compose(V(x||0,y||0,z||0),new T3.Quaternion().setFromEuler(new T3.Euler(0,ry||0,0)),V(1,1,1)));(this.m[k]=this.m[k]||[]).push(g);return this;};
 /* стержень между двумя точками */
-Bld.prototype.rod=function(k,a,b,r,seg){const A=V(a[0],a[1],a[2]),B=V(b[0],b[1],b[2]),d=B.clone().sub(A),L=d.length();if(L<1e-4)return this;const g=new T3.CylinderGeometry(r,r,L,seg||6);
+Bld.prototype.rod=function(k,a,b,r,seg){const A=V(a[0],a[1],a[2]),B=V(b[0],b[1],b[2]),d=B.clone().sub(A),L=d.length();if(L<1e-4)return this;const g=new T3.CylinderGeometry(r,r,L,Math.max(seg||6,v45Lod()>=2?12:8));
   g.applyMatrix4(new T3.Matrix4().makeRotationFromQuaternion(new T3.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize())));g.translate((A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2);(this.m[k]=this.m[k]||[]).push(g);return this;};
 /* лофт по слоям: layers=[{y, P:[[x,z]...]}] с одинаковым числом вершин; smooth — сглаженные нормали */
 function loftPoly(layers,o){o=o||{};const n=layers[0].P.length,T=[];

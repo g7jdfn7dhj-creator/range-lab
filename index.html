@@ -5073,14 +5073,15 @@ function wCrown(cards,cx,cy,cz,rx,ry,size){const out=[];for(let i=0;i<cards;i++)
     const pos=p.attributes.position,nor=p.attributes.normal;for(let k=0;k<pos.count;k++){const nx=pos.getX(k)-cx,ny=(pos.getY(k)-cy)*.7+ry*.35,nz=pos.getZ(k)-cz,l=Math.hypot(nx,ny,nz)||1;nor.setXYZ(k,nx/l,ny/l,nz/l);}
     out.push(p);}return wMerge(out);}
 function wTreeGeos(kind){
-  if(kind==="spruce"){const h=1,parts=[];for(let k=0;k<3;k++){const p=new THREE.PlaneGeometry(.52,1);p.translate(0,.5,0);p.rotateY(k*Math.PI/3);parts.push(p);}
+  const hi=WQ>=.7;
+  if(kind==="spruce"){const parts=[],np=hi?5:3;for(let k=0;k<np;k++){const p=new THREE.PlaneGeometry(.56,1);p.translate(0,.5,0);p.rotateY(k*Math.PI/np);parts.push(p);}
     const lv=wMerge(parts),n=lv.attributes.normal,ps=lv.attributes.position;for(let i=0;i<ps.count;i++){const x=ps.getX(i),z=ps.getZ(i),l=Math.hypot(x,.35,z)||1;n.setXYZ(i,x/l,.35/l,z/l);}
-    const tr=new THREE.CylinderGeometry(.012,.03,.35,6,1,true);tr.translate(0,.17,0);return{leaf:lv,trunk:tr};}
-  if(kind==="birch"){const tr=new THREE.CylinderGeometry(.006,.018,1,7,3,true);tr.translate(0,.5,0);
-    const br=[];for(let i=0;i<5;i++){const b=new THREE.CylinderGeometry(.003,.006,.22,4,1,true);b.translate(0,.11,0);b.rotateZ(.7+Math.random()*.5);b.rotateY(Math.random()*6.283);b.translate(0,.45+i*.09,0);br.push(b);}
-    return{leaf:wCrown(26,0,.68,0,.2,.27,.26),trunk:wMerge([tr].concat(br))};}
-  const tr=new THREE.CylinderGeometry(.018,.05,.55,8,2,true);tr.translate(0,.275,0);const br=[];for(let i=0;i<6;i++){const b=new THREE.CylinderGeometry(.008,.016,.32,5,1,true);b.translate(0,.16,0);b.rotateZ(.6+Math.random()*.6);b.rotateY(i/6*6.283);b.translate(0,.42,0);br.push(b);}
-  return{leaf:wCrown(34,0,.66,0,.36,.24,.3),trunk:wMerge([tr].concat(br))};}
+    const tr=new THREE.CylinderGeometry(.012,.034,.38,hi?12:8,1,true);tr.translate(0,.19,0);return{leaf:lv,trunk:tr};}
+  if(kind==="birch"){const tr=new THREE.CylinderGeometry(.006,.02,1,hi?12:8,4,true);tr.translate(0,.5,0);
+    const br=[];for(let i=0;i<(hi?7:5);i++){const b=new THREE.CylinderGeometry(.003,.007,.24,hi?8:5,1,true);b.translate(0,.12,0);b.rotateZ(.65+Math.random()*.5);b.rotateY(i*1.1+Math.random()*.6);b.translate(0,.42+i*.075,0);br.push(b);}
+    return{leaf:wCrown(hi?44:28,0,.68,0,.22,.28,.27),trunk:wMerge([tr].concat(br))};}
+  const tr=new THREE.CylinderGeometry(.018,.055,.56,hi?14:8,3,true);tr.translate(0,.28,0);const br=[];for(let i=0;i<(hi?8:6);i++){const b=new THREE.CylinderGeometry(.008,.018,.34,hi?8:5,1,true);b.translate(0,.17,0);b.rotateZ(.58+Math.random()*.55);b.rotateY(i/(hi?8:6)*6.283);b.translate(0,.42,0);br.push(b);}
+  return{leaf:wCrown(hi?56:36,0,.66,0,.38,.26,.31),trunk:wMerge([tr].concat(br))};}
 /* раскладка: лесополосы вдоль полей, рощи, одиночные деревья у полигона и леса на дальних холмах */
 function wTreeSpots(){const S3=[],add=(x,z,k,s)=>{if(Math.abs(x)<78&&z>-125&&z<660)return;if(Math.hypot(x,z)<60)return;S3.push([x,z,k,s]);};
   const pick=()=>{const r=Math.random();return r<.24?"birch":r<.56?"oak":"spruce";};
@@ -10446,14 +10447,14 @@ function pvoText(R,dist){const T=R.T,L=[];
 /* ===================== сцена: модели комплексов ===================== */
 function pvoMat(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.82,metalness:.25},o||{}));}
 /* ---------- v23: мягкие формы для людей и машин ---------- */
-function capsuleGeo(r,len,seg,r2){r2=r2==null?r:r2;const pts=[],n=6;for(let i=0;i<=n;i++){const a=-Math.PI/2+i/n*Math.PI/2;pts.push(new THREE.Vector2(Math.max(0,Math.cos(a)*r2),-len/2+Math.sin(a)*r2));}
-  for(let i=0;i<=n;i++){const a=i/n*Math.PI/2;pts.push(new THREE.Vector2(Math.max(0,Math.cos(a)*r),len/2+Math.sin(a)*r));}return new THREE.LatheGeometry(pts,seg||12);}
+function capsuleGeo(r,len,seg,r2){r2=r2==null?r:r2;const L=(typeof V45G!=="undefined"&&V45G.lod!=null)?V45G.lod:2;const pts=[],n=L>=2?10:6;for(let i=0;i<=n;i++){const a=-Math.PI/2+i/n*Math.PI/2;pts.push(new THREE.Vector2(Math.max(0,Math.cos(a)*r2),-len/2+Math.sin(a)*r2));}
+  for(let i=0;i<=n;i++){const a=i/n*Math.PI/2;pts.push(new THREE.Vector2(Math.max(0,Math.cos(a)*r),len/2+Math.sin(a)*r));}return new THREE.LatheGeometry(pts,Math.max(seg||12,L>=3?24:L>=2?18:12));}
 /* кузов легковой машины: скруглённый корпус 4,5×0,72×1,8, капот и багажник ниже, бампера уже в плане */
 function carBodyGeo(){const g=bevelBoxGeo(4.5,.72,1.8,.24),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const ax=Math.abs(x)/2.25,e=Math.max(0,(ax-.55)/.45);if(y>0)y-=.17*e*e;z*=1-.1*ax*ax*ax;if(y<0&&Math.abs(x)>1.9)y+=.05;p.setXYZ(i,x,y,z);}g.computeVertexNormals();return g;}
 /* салон-остекление: скруглённая «кабина» с наклонными стойками */
 function carCabinGeo(){const g=bevelBoxGeo(2.3,.6,1.62,.2),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=Math.max(0,(y+.3)/.6);x*=1-.2*t*t*(1+.5*Math.sign(x)*-.0);z*=1-.14*t;p.setXYZ(i,x,y,z);}g.computeVertexNormals();return g;}
-function carTyreGeo(){const R=.33,w=.22,pts=[[.17,-w/2],[R-.07,-w/2],[R-.02,-w/2+.04],[R,-w/4],[R,w/4],[R-.02,w/2-.04],[R-.07,w/2],[.17,w/2]].map(q=>new THREE.Vector2(q[0],q[1]));return new THREE.LatheGeometry(pts,20).rotateX(Math.PI/2);}
-function carRimGeo(){const pts=[[0,.075],[.1,.085],[.19,.07],[.215,.04],[.215,-.04],[.19,-.07],[.1,-.085],[0,-.075]].map(q=>new THREE.Vector2(q[0],q[1]));return new THREE.LatheGeometry(pts,14).rotateX(Math.PI/2);}
+function carTyreGeo(){const R=.33,w=.22,pts=[[.17,-w/2],[R-.07,-w/2],[R-.02,-w/2+.04],[R,-w/4],[R,w/4],[R-.02,w/2-.04],[R-.07,w/2],[.17,w/2]].map(q=>new THREE.Vector2(q[0],q[1]));return new THREE.LatheGeometry(pts,28).rotateX(Math.PI/2);}
+function carRimGeo(){const pts=[[0,.075],[.1,.085],[.19,.07],[.215,.04],[.215,-.04],[.19,-.07],[.1,-.085],[0,-.075]].map(q=>new THREE.Vector2(q[0],q[1]));return new THREE.LatheGeometry(pts,22).rotateX(Math.PI/2);}
 const CAR_T=[{L:1,H:1,W:1,cx:-.25,ch:1,cl:1,wk:1},{L:.9,H:1.02,W:.97,cx:-.4,ch:1.06,cl:1.12,wk:.96},{L:1.05,H:1.26,W:1.07,cx:-.12,ch:1.18,cl:1.08,wk:1.1},{L:1.1,H:1.55,W:1.1,cx:.15,ch:1.6,cl:1.08,wk:1.06}];
 /* одна машина: кузов, салон, 4 колеса с дисками, фары и габариты; возвращает индексы кузова и салона */
 function carBuild(P,x,gy,z,ry,col,t,wheels){const T=CAR_T[t],s=Math.sin(ry),k=Math.cos(ry),Lc=(lx,lz)=>[x+lx*k+lz*s,z-lx*s+lz*k],by=gy+.32+.36*T.H,top=gy+.32+.72*T.H;
@@ -10462,8 +10463,11 @@ function carBuild(P,x,gy,z,ry,col,t,wheels){const T=CAR_T[t],s=Math.sin(ry),k=Ma
   if(P.carL){const hy=gy+.32+.46*T.H;for(const lz of[-.64,.64]){const f=Lc(2.2*T.L,lz*T.W),r=Lc(-2.2*T.L,lz*T.W);bPut(P.carL,bMR(f[0],hy,f[1],1,1,1,ry),_bc.setRGB(1,.96,.82));bPut(P.carL,bMR(r[0],hy,r[1],1,.8,1,ry),_bc.setRGB(.85,.04,.03));}}
   return{bi,ci};}
 /* ящик со скруглёнными рёбрами и сглаженными нормалями на кромке: ловит блик, не выглядит «картонной коробкой» */
-function bevelBoxGeo(w,h,l,r){const m=Math.min(w,h,l);r=r!=null?r:Math.min(.14,m*.2);if(r<=.004||!THREE.BoxGeometry)return new THREE.BoxGeometry(w,h,l);const g=new THREE.BoxGeometry(w,h,l,4,4,4),p=g.attributes.position,n=g.attributes.normal,hx=w/2,hy=h/2,hz=l/2,cl=(v,a)=>Math.max(-a,Math.min(a,v));
-  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),cx=cl(x,hx-r),cy=cl(y,hy-r),cz=cl(z,hz-r);let dx=x-cx,dy=y-cy,dz=z-cz;const L=Math.hypot(dx,dy,dz)||1;dx/=L;dy/=L;dz/=L;p.setXYZ(i,cx+dx*r,cy+dy*r,cz+dz*r);n.setXYZ(i,dx,dy,dz);}
+function bevelBoxGeo(w,h,l,r){const m=Math.min(w,h,l);r=r!=null?r:Math.min(.14,m*.2);if(r<=.004||!THREE.BoxGeometry)return new THREE.BoxGeometry(w,h,l);
+  const L=(typeof V45G!=="undefined"&&V45G.lod!=null)?V45G.lod:2;
+  if(THREE.RoundedBoxGeometry&&L>=1)return new THREE.RoundedBoxGeometry(w,h,l,L>=3?4:L>=2?3:2,Math.min(r,m*.45));
+  const g=new THREE.BoxGeometry(w,h,l,4,4,4),p=g.attributes.position,n=g.attributes.normal,hx=w/2,hy=h/2,hz=l/2,cl=(v,a)=>Math.max(-a,Math.min(a,v));
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),cx=cl(x,hx-r),cy=cl(y,hy-r),cz=cl(z,hz-r);let dx=x-cx,dy=y-cy,dz=z-cz;const L0=Math.hypot(dx,dy,dz)||1;dx/=L0;dy/=L0;dz/=L0;p.setXYZ(i,cx+dx*r,cy+dy*r,cz+dz*r);n.setXYZ(i,dx,dy,dz);}
   return g;}
 function pvoBuild(k){if(k==="pantsir"&&typeof mdlPantsir==="function"&&THREE.Shape&&THREE.Shape.prototype.moveTo)try{return mdlPantsir(k);}catch(e){console.warn(e);}
   const S0=PVO_SYS[k],G=new THREE.Group(),c=pvoMat(S0.col),dk=pvoMat(0x26282a),gl=pvoMat(0x1d2c36,{metalness:.6,roughness:.25}),tire=pvoMat(0x161616,{roughness:.95}),wt=pvoMat(0xe4e4dc),ms=pvoMat(0x9a9d93,{metalness:.4});
@@ -11091,7 +11095,7 @@ function pplMan(v,role){v=v||0;role=role||"rifle";const G=new THREE.Group(),sm=(
   const JK=[0x1c1d1f,0x2c3a2a,0x4a4a3c,0x232a38,0x3a2f28][v%5],PT=[0x3b3f2e,0x2e3330,0x4b4636,0x262b34][(v>>1)%4],SK=[0xd9a98a,0xc89572,0xe2b99b,0x9a6b4d][(v*3)%4];
   const blk=cm(JK),ol=cm(0x3b3f2e),pants=cm(PT),skin=cm(SK,{roughness:.75}),boot=cm(0x15120f,{roughness:.6}),red=PPL.mR||(PPL.mR=sm(0xc2287f,{roughness:.7})),vfl=PPL.mF||(PPL.mF=new THREE.MeshStandardMaterial({map:pplFlagTex(),roughness:.85})),gun=PPL.mG||(PPL.mG=sm(0x161616,{metalness:.5,roughness:.5})),
     em=PPL.mE||(PPL.mE=new THREE.MeshStandardMaterial({map:pplTex(),transparent:true,alphaTest:.3,roughness:.8}));
-  const GE=PPL.ge||(PPL.ge={leg:capsuleGeo(.082,.62,10,.062),boot:bevelBoxGeo(.17,.1,.3,.04),pel:new THREE.SphereGeometry(.16,14,10),tor:capsuleGeo(.16,.3,14,.14),vest:bevelBoxGeo(.47,.3,.3,.08),neck:new THREE.CylinderGeometry(.05,.06,.1,10),head:new THREE.SphereGeometry(.115,16,12),helm:new THREE.SphereGeometry(.135,16,10,0,Math.PI*2,0,Math.PI/2),arm:capsuleGeo(.052,.46,10,.042),hand:new THREE.SphereGeometry(.05,10,8),band:bevelBoxGeo(.14,.1,.15,.03),rifle:bevelBoxGeo(.06,.1,.85,.02),mag:bevelBoxGeo(.05,.18,.06,.015),sh:new THREE.SphereGeometry(.07,10,8),
+  const GE=PPL.ge||(PPL.ge={leg:capsuleGeo(.082,.62,18,.062),boot:bevelBoxGeo(.17,.1,.3,.04),pel:new THREE.SphereGeometry(.16,22,16),tor:capsuleGeo(.16,.3,22,.14),vest:bevelBoxGeo(.47,.3,.3,.08),neck:new THREE.CylinderGeometry(.05,.06,.1,16),head:new THREE.SphereGeometry(.115,24,18),helm:new THREE.SphereGeometry(.135,24,16,0,Math.PI*2,0,Math.PI/2),arm:capsuleGeo(.052,.46,16,.042),hand:new THREE.SphereGeometry(.05,16,12),band:bevelBoxGeo(.14,.1,.15,.03),rifle:bevelBoxGeo(.06,.1,.85,.02),mag:bevelBoxGeo(.05,.18,.06,.015),sh:new THREE.SphereGeometry(.07,16,12),
     mgR:bevelBoxGeo(.07,.12,.58,.02),mgB:new THREE.CylinderGeometry(.016,.016,.52,8).rotateX(Math.PI/2),mgJ:new THREE.CylinderGeometry(.03,.03,.16,8).rotateX(Math.PI/2),mgS:bevelBoxGeo(.05,.11,.26,.02),mgA:bevelBoxGeo(.13,.12,.1,.02),mgBp:new THREE.CylinderGeometry(.008,.008,.3,5),
     mpT:new THREE.CylinderGeometry(.04,.04,1.5,12).rotateX(Math.PI/2),mpF:new THREE.CylinderGeometry(.062,.04,.14,12).rotateX(Math.PI/2),mpE:new THREE.CylinderGeometry(.05,.05,.1,12).rotateX(Math.PI/2),mpG:bevelBoxGeo(.045,.15,.07,.015),mpU:bevelBoxGeo(.07,.1,.16,.02),mpS:new THREE.CylinderGeometry(.012,.012,.14,6)});
   const add=(geo,m,x,y,z,par)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.raycast=()=>{};(par||G).add(o);return o;};
@@ -11966,28 +11970,29 @@ function v43Person(G){const U=G.userData,B=U.B,arm=U.arm,leg=U.leg;
   const M=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.85:r,metalness:m||0});
   const skin=M(0xc9967a,.7),jacket=M(0x3d4654,.8),shirt=M(0x6b7078,.9),jeans=M(0x2f4468,.92),shoe=M(0x2a2420,.6),hair=M(0x3a2a1e,.8),belt=M(0x1d1a17,.6);
   const add=(par,geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;o.raycast=()=>{};par.add(o);return o;};
-  const cap=(r,l)=>new THREE.CylinderGeometry(r,r,l,10);
+  const cap=(r,l)=>typeof capsuleGeo==="function"?capsuleGeo(r,l,18,r*.9):new THREE.CylinderGeometry(r,r,l,18);
+  const rbx=(w,h,d,r)=>typeof bevelBoxGeo==="function"?bevelBoxGeo(w,h,d,r):new THREE.BoxGeometry(w,h,d);
   /* таз и ноги */
-  add(B.hips,new THREE.BoxGeometry(.34,.2,.22),jeans,0,-.02,0);
-  add(B.hips,new THREE.BoxGeometry(.35,.035,.23),belt,0,.085,0);
+  add(B.hips,rbx(.34,.2,.22,.05),jeans,0,-.02,0);
+  add(B.hips,rbx(.35,.038,.23,.012),belt,0,.085,0);
   [1,-1].forEach(s=>{const L=leg[s];
-    add(L.th,cap(.085,.26),jeans,0,-.2,0);add(L.kn,cap(.07,.24),jeans,0,-.19,0);
-    const sh=add(L.ft,new THREE.BoxGeometry(.1,.07,.26),shoe,-s*.012,-.035,.06);});
+    add(L.th,cap(.085,.24),jeans,0,-.2,0);add(L.kn,cap(.07,.22),jeans,0,-.19,0);
+    add(L.ft,rbx(.11,.075,.26,.028),shoe,-s*.012,-.035,.06);});
   /* корпус: куртка, ворот рубашки */
-  add(B.spine,new THREE.BoxGeometry(.36,.2,.23),jacket,0,.06,0);
-  add(B.chest,new THREE.BoxGeometry(.4,.3,.25),jacket,0,.1,0);
-  add(B.chest,new THREE.BoxGeometry(.1,.12,.02),shirt,0,.2,.125);
-  add(B.chest,new THREE.BoxGeometry(.012,.3,.005),M(0x22262c,.5),0,.08,.127);
+  add(B.spine,rbx(.36,.2,.23,.06),jacket,0,.06,0);
+  add(B.chest,rbx(.41,.31,.25,.07),jacket,0,.1,0);
+  add(B.chest,rbx(.1,.12,.025,.008),shirt,0,.2,.125);
+  add(B.chest,new THREE.BoxGeometry(.012,.3,.005),M(0x22262c,.5),0,.08,.128);
   /* руки */
   [1,-1].forEach(s=>{const A=arm[s];
-    add(A.sh,new THREE.SphereGeometry(.075,10,8),jacket,0,0,0);
-    add(A.sh,cap(.06,.16),jacket,0,-.14,0);add(A.el,cap(.052,.14),jacket,0,-.12,0);
-    add(A.hd,new THREE.SphereGeometry(.045,10,8),skin,0,-.05,0);});
+    add(A.sh,new THREE.SphereGeometry(.078,18,14),jacket,0,0,0);
+    add(A.sh,cap(.06,.15),jacket,0,-.14,0);add(A.el,cap(.052,.13),jacket,0,-.12,0);
+    add(A.hd,new THREE.SphereGeometry(.046,16,12),skin,0,-.05,0);});
   /* шея и голова */
-  add(B.neck,new THREE.CylinderGeometry(.05,.06,.1,10),skin,0,.02,0);
-  const hd=add(B.head,new THREE.SphereGeometry(.105,18,14),skin,0,.075,.005);hd.scale.set(.92,1.12,.98);
-  const hr=add(B.head,new THREE.SphereGeometry(.112,18,12,0,Math.PI*2,0,Math.PI*.55),hair,0,.085,-.005);hr.scale.set(.95,1.1,1.0);
-  add(B.head,new THREE.BoxGeometry(.19,.05,.06),hair,0,.1,-.075);
+  add(B.neck,new THREE.CylinderGeometry(.05,.062,.1,16),skin,0,.02,0);
+  const hd=add(B.head,new THREE.SphereGeometry(.105,24,18),skin,0,.075,.005);hd.scale.set(.92,1.12,.98);
+  const hr=add(B.head,new THREE.SphereGeometry(.113,24,16,0,Math.PI*2,0,Math.PI*.56),hair,0,.085,-.005);hr.scale.set(.95,1.1,1.0);
+  add(B.head,rbx(.19,.055,.065,.02),hair,0,.1,-.075);
   [-1,1].forEach(s=>{add(B.head,new THREE.SphereGeometry(.012,8,6),M(0x2b2520,.4),s*.038,.085,.1);});
   add(B.head,new THREE.BoxGeometry(.03,.012,.01),M(0xa8705c,.6),0,.035,.108);
   G.userData.v43=true;}

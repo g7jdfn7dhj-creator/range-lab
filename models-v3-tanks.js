@@ -42,7 +42,7 @@ M.REG.tank={
     const ring=new T3.Mesh(new T3.CylinderGeometry(1.1,1.12,.1,36),dark);ring.position.y=.0;C.sh0(ring);tg.add(ring);},
   gun(C){const{gp,T0,tag}=C,r=T0.gun.r,L=T0.gun.L;
     /* маска пушки: литой «шар» вокруг казённика */
-    const man=new T3.Mesh(new T3.SphereGeometry(1,16,12),TM(C));man.scale.set(.52,.36,.30);man.position.set(0,.0,.12);tag(man,"tur");gp.add(man);
+    const man=new T3.Mesh(new T3.SphereGeometry(1,28,20),TM(C));man.scale.set(.52,.36,.30);man.position.set(0,.0,.12);tag(man,"tur");gp.add(man);
     const pr=[[0,1.9],[.06,1.9],[.07,1.25],[.12,1.12],[.5,.98],[.505,1.5],[.62,1.5],[.625,.98],[.9,.92],[.955,.92],[.96,1.1],[1,1.1]];
     const brl=tag(new T3.Mesh(barrelGeo(L,r,pr,18),C.dark),"gun");brl.rotation.x=Math.PI/2;brl.position.z=L/2;gp.add(brl);return brl;},
   decor(C){const{v,tg,bg,T0}=C,B=new Bld(),h=T0.h,rY=C.roofY;
@@ -113,7 +113,7 @@ M.REG.t90m={
     const tm=tag(new T3.Mesh(turretGeo(P,h,o),TM(C)),"tur");tg.add(tm);C.roofY=roofFn(P,h,o);
     const ring=new T3.Mesh(new T3.CylinderGeometry(1.1,1.12,.1,36),dark);ring.position.y=0;C.sh0(ring);tg.add(ring);},
   gun(C){const{gp,T0,tag}=C,r=T0.gun.r,L=T0.gun.L,B=new Bld();
-    const man=new T3.Mesh(new T3.BoxGeometry(.95,.5,.55),TM(C));man.position.set(0,.0,.28);tag(man,"tur");gp.add(man);
+    const man=new T3.Mesh((T3.RoundedBoxGeometry?new T3.RoundedBoxGeometry(.95,.5,.55,3,.05):new T3.BoxGeometry(.95,.5,.55)),TM(C));man.position.set(0,.0,.28);tag(man,"tur");gp.add(man);
     const pr=[[0,1.9],[.06,1.9],[.07,1.3],[.12,1.2],[.14,1.34],[.64,1.34],[.645,1.2],[.68,1.2],[.72,1.5],[.78,1.5],[.785,1.0],[.93,.96],[.95,1.1],[.99,1.1],[1,1.0]];
     const brl=tag(new T3.Mesh(barrelGeo(L,r,pr,18),C.dark),"gun");brl.rotation.x=Math.PI/2;brl.position.z=L/2;gp.add(brl);return brl;},
   decor(C){const{v,tg,bg,T0}=C,B=new Bld(),h=T0.h,rY=C.roofY;
@@ -165,7 +165,7 @@ M.REG.leo2={
     const tm=tag(new T3.Mesh(turretGeo(P,h,o),TM(C)),"tur");tg.add(tm);C.roofY=roofFn(P,h,o);
     const ring=new T3.Mesh(new T3.CylinderGeometry(1.2,1.22,.1,36),dark);ring.position.y=0;C.sh0(ring);tg.add(ring);},
   gun(C){const{gp,T0,tag}=C,r=T0.gun.r,L=T0.gun.L;
-    const man=new T3.Mesh(new T3.BoxGeometry(1.0,.58,.8),TM(C));man.position.set(0,0,.55);tag(man,"tur");gp.add(man);
+    const man=new T3.Mesh((T3.RoundedBoxGeometry?new T3.RoundedBoxGeometry(1.0,.58,.8,3,.06):new T3.BoxGeometry(1.0,.58,.8)),TM(C));man.position.set(0,0,.55);tag(man,"tur");gp.add(man);
     const pr=[[0,1.9],[.18,1.9],[.19,1.45],[.56,1.45],[.565,1.0],[.59,1.0],[.6,1.28],[.66,1.28],[.665,1.0],[.9,.95],[.98,.95],[.985,1.05],[1,1.05]];
     const brl=tag(new T3.Mesh(barrelGeo(L+.6,r,pr,18),C.dark),"gun");brl.rotation.x=Math.PI/2;brl.position.z=(L+.6)/2-.6;gp.add(brl);return brl;},
   decor(C){const{v,tg,bg,T0}=C,B=new Bld(),h=T0.h,rY=C.roofY;
@@ -213,7 +213,7 @@ M.REG.m1a2={
     const tm=tag(new T3.Mesh(turretGeo(P,h,o),TM(C)),"tur");tg.add(tm);C.roofY=roofFn(P,h,o);
     const ring=new T3.Mesh(new T3.CylinderGeometry(1.15,1.17,.1,36),dark);ring.position.y=0;C.sh0(ring);tg.add(ring);},
   gun(C){const{gp,T0,tag}=C,r=T0.gun.r,L=T0.gun.L;
-    const man=new T3.Mesh(new T3.BoxGeometry(.78,.55,.9),TM(C));man.position.set(0,0,.45);tag(man,"tur");gp.add(man);
+    const man=new T3.Mesh((T3.RoundedBoxGeometry?new T3.RoundedBoxGeometry(.78,.55,.9,3,.05):new T3.BoxGeometry(.78,.55,.9)),TM(C));man.position.set(0,0,.45);tag(man,"tur");gp.add(man);
     const pr=[[0,2.2],[.14,2.2],[.15,1.5],[.42,1.5],[.425,1.0],[.58,1.0],[.585,1.55],[.7,1.55],[.705,1.0],[.96,.95],[.985,.95],[.99,1.15],[1,1.15]];
     const brl=tag(new T3.Mesh(barrelGeo(L+.9,r,pr,18),C.dark),"gun");brl.rotation.x=Math.PI/2;brl.position.z=(L+.9)/2-.9;gp.add(brl);return brl;},
   decor(C){const{v,tg,bg,T0}=C,B=new Bld(),h=T0.h,rY=C.roofY;
