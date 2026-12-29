@@ -4066,6 +4066,72 @@ function mchTick(dt){if(!BRD.my||!BRD.in){if($("mchHud")&&!$("mchHud").hidden)$(
   MCH.tr=MCH.tr.filter(t=>{t.t-=dt;t.L.material.opacity=Math.min(.85,Math.max(0,t.t/.18));if(t.t<=0){scene.remove(t.L);t.L.geometry.dispose();t.L.material.dispose();return false;}return true;});
   MCH.hudT-=dt;mchHud(false);}
 if(!MCH.htW){MCH.htW=1;const _mH=heroTick;heroTick=function(dt){_mH(dt);try{mchTick(dt);}catch(e){if(!MCH.er2){MCH.er2=1;console.error(e);}}};}
+/* ===== v42: бойцы во всех режимах, проверка прямой видимости для ответного огня, сцепление по погоде =====
+   «Лист брони» и «Бронемашина»: своя группа бойцов SOL (та же модель pplMan и те же зоны попадания WPZ, что у бойцов здания).
+   В «Здании» остаются штатные бойцы PPL. Бойцы гибнут от стрелкового оружия героини (зоны), от снаряда её машины (прямое попадание или
+   осколки разрыва рядом) и под гусеницами. Ответный огонь (бойцы и машина-мишень) — только при прямой видимости: луч до её машины
+   проверяется по рельефу, стенам и перекрытиям здания (с учётом проломов), машинам, стойке с листом. ===== */
+const SOL={L:[],g:null,mode:null,t:0,chk:0};
+function solMode(){return S.bld?"bld":S.veh?"veh":"plate";}
+function solBuild(){const md=solMode();if(SOL.mode===md&&SOL.g&&SOL.g.parent)return;SOL.mode=md;
+  if(SOL.g){SOL.g.parent&&SOL.g.parent.remove(SOL.g);}SOL.L=[];SOL.g=null;if(md==="bld")return;
+  const g=new THREE.Group();g.userData.decor=true;farG.add(g);SOL.g=g;let spots=[];
+  if(md==="plate"){const w=new THREE.Vector3();stand.getWorldPosition(w);const l=farG.worldToLocal(w.clone());
+    spots=[[-7,-3,"rifle"],[-9.5,1.5,"mg"],[7.5,-2,"rifle"],[10,2,"mp"],[-4.5,5,"rifle"],[5,6,"rifle"]].map(s=>[l.x+s[0],l.z+s[1],s[2]]);}
+  else{const T=VEH;if(!T)return;const w=new THREE.Vector3();T.g.getWorldPosition(w);const l=farG.worldToLocal(w.clone());
+    spots=[[-6,-4,"rifle"],[-8.5,1,"mg"],[6.5,-3,"rifle"],[8.5,2.5,"mp"],[-3,7,"rifle"],[4,8,"rifle"]].map(s=>[l.x+s[0],l.z+s[1],s[2]]);}
+  spots.forEach((s,i)=>{const m=pplMan(40+i,s[2]);let y=0;try{const wp=farG.localToWorld(new THREE.Vector3(s[0],0,s[1]));y=heroTerrain(wp.x,wp.z);}catch(e){}
+    m.position.set(s[0],y+.03,s[1]);m.rotation.y=Math.PI+R(-.3,.3);g.add(m);
+    SOL.L.push({m,x:s[0],z:s[1],y,st:0,fall:0,ax:Math.random()<.5?1:-1,role:s[2],sol:1,ph:Math.random()*6});});}
+function solTick(dt){SOL.chk-=dt;if(SOL.chk<=0){SOL.chk=.5;try{solBuild();}catch(e){if(!SOL.er){SOL.er=1;console.error(e);}}}
+  const t=performance.now()/1000;SOL.L.forEach(P=>{const m=P.m;if(P.st){const k=P.fall*P.fall;if(P.fall<1)P.fall=Math.min(1,P.fall+dt*2.2);if(m.rotation.order!=="YXZ")m.rotation.order="YXZ";m.rotation.x=P.ax*k*Math.PI/2*.98;m.position.y=P.y+.03+.15*k;return;}
+    m.rotation.z=Math.sin(t*.8+P.ph)*.02;});}
+/* луч по бойцам SOL — те же зоны, что wpSoldierRay */
+function solRay(o,d,far){if(!SOL.L.length||!SOL.g||!SOL.g.visible)return null;let best=null;const c=new THREE.Vector3(),q=new THREE.Vector3();SOL.g.updateMatrixWorld(true);
+  for(const P of SOL.L){const m=P.m;if(!m.visible)continue;m.updateMatrixWorld(true);c.set(0,.9,0);m.localToWorld(c);q.copy(c).sub(o);const t=q.dot(d);if(t<0||t>far)continue;if(q.addScaledVector(d,-t).length()>1.5)continue;
+    const lo=m.worldToLocal(o.clone()),le=m.worldToLocal(o.clone().addScaledVector(d,1)),ld=le.sub(lo);const sc=ld.length();ld.normalize();const O=[lo.x,lo.y,lo.z],D=[ld.x,ld.y,ld.z];
+    for(const z of WPZ){const h=z[3]?wBox(O,D,z[3]):wSph(O,D,z[4],z[5]);if(!h)continue;const dist=h.t/sc;if(dist>far||(best&&dist>=best.dist))continue;
+      const p=m.localToWorld(new THREE.Vector3(O[0]+D[0]*h.t,O[1]+D[1]*h.t,O[2]+D[2]*h.t)),n=new THREE.Vector3(h.n[0],h.n[1],h.n[2]).transformDirection(m.matrixWorld);
+      best={kind:"ppl",P,zone:z,dist,p,n,ld:new THREE.Vector3(D[0],D[1],D[2])};}}
+  return best;}
+if(!SOL.wpW){SOL.wpW=1;const _sSR=wpSoldierRay;wpSoldierRay=function(o,d,far){const a=_sSR(o,d,far);if(!SOL.L.length)return a;const b=solRay(o,d,far);return a&&(!b||a.dist<=b.dist)?a:b;};}
+/* снаряд её машины (или штатный выстрел) по бойцам SOL: прямое попадание по линии ствола либо осколки/фугас у точки разрыва */
+function solShell(o,d,p,cal,he){if(!SOL.L.length)return"";const h=solRay(o,d,o.distanceTo(p)+.5);let msg="";
+  if(h&&h.dist<=o.distanceTo(p)+.5){const P=h.P;if(!P.st){P.st=1;P.fall=0;P.ax=d.z<0?1:-1;msg=`Снаряд попал в бойца (${h.zone[1]}) — убит.`;}return msg;}
+  const R0=he?Math.max(3,cal/12):cal>=20?1.2:.3;let k=0;SOL.L.forEach(P=>{if(P.st)return;const c=new THREE.Vector3();P.m.getWorldPosition(c);c.y+=1;const dd=c.distanceTo(p);if(dd<R0||(he&&dd<R0*2&&Math.random()<(R0*2-dd)/R0*.5)){P.st=1;P.fall=0;k++;}});
+  return k?`${he?"Осколки разрыва":"Снаряд"}: поражено бойцов рядом — ${k}.`:"";}
+if(!SOL.sW){SOL.sW=1;const _sHT=heroTick;heroTick=function(dt){const watch=SOL.L.length?shots.filter(s=>!s.solD&&s.to&&s.from).map(s=>[s,s.from.clone(),s.to.clone(),s.a]):[];
+  _sHT(dt);watch.forEach(([s,o,p,a])=>{if(shots.includes(s))return;s.solD=1;if(o.distanceTo(p)<1)return;
+    try{const d=p.clone().sub(o).normalize();const he=!!(a&&(a.type==="he"||a.k==="he"));const m=solShell(o,d,p,(G().cal||30),he);if(m&&!S.lock)$("res").textContent+="\n"+m;}catch(e){if(!SOL.er2){SOL.er2=1;console.error(e);}}});
+  try{solTick(dt);}catch(e){if(!SOL.er3){SOL.er3=1;console.error(e);}}};}
+/* таран бойцов SOL */
+if(!SOL.rW){SOL.rW=1;const _sR=brdRam;brdRam=function(dt,px,pz){_sR(dt,px,pz);if(!SOL.L.length)return;const d=S.drive;if(!d||!d.on||Math.abs(d.v||0)<.25)return;const V=VEH;if(!V)return;
+  const c=new THREE.Vector3();V.g.getWorldPosition(c);const v=VT[S.vt]||{L:6,W:3.2};let k=0;
+  SOL.L.forEach(P=>{if(P.st)return;const w=new THREE.Vector3();P.m.getWorldPosition(w);if(Math.abs(w.x-c.x)>8||Math.abs(w.z-c.z)>8)return;
+    if(!ramSat(ramObbOf(c.x,c.z,(v.W||3.2)/2,(v.L||6.5)/2,V.g.rotation.y),ramObbOf(w.x,w.z,.3,.3,0)))return;P.st=1;P.fall=0;k++;});
+  if(k)ramMsg(RAM.log+`\nТаран: под машиной ${k===1?"боец — погиб":"бойцы ("+k+") — погибли"}.`);};}
+/* прямая видимость: true — луч от a до b ничем не перекрыт */
+function solOpaque(e){try{if(typeof bIsGl==="function"&&bIsGl(e))return false;}catch(x){}return e.m!=="glass"&&e.m!=="tglass";}
+function losClear(a,b,skip){const dir=b.clone().sub(a),dist=dir.length();if(dist<1.5)return true;dir.multiplyScalar(1/dist);const o=a.clone().addScaledVector(dir,.4),far=dist-1.6;
+  try{const h=wpRay(o,dir,far);if(h&&h.dist<far)return false;}catch(e){}
+  try{if(S.bld&&BLD&&BLD.g.visible){BLD.g.updateMatrixWorld(true);const oL=BLD.g.worldToLocal(o.clone()),dL=BLD.g.worldToLocal(o.clone().add(dir)).sub(oL).normalize();const H=bTrace([oL.x,oL.y,oL.z],[dL.x,dL.y,dL.z],far);
+    if(H.some(h=>h.t0<far&&solOpaque(h.e)))return false;}}catch(e){}
+  const rc=new THREE.Raycaster(o,dir,0,far);const objs=[];
+  try{const T=mchTgt();if(T&&T.V&&T.V!==skip&&T.V.meshes&&T.V.g.visible)objs.push(...T.V.meshes);}catch(e){}
+  try{const H=mchMine();if(skip&&skip.meshes&&H&&skip!==H.V){} }catch(e){}
+  try{if(!S.bld&&!S.veh&&typeof stand!=="undefined"&&stand.visible)stand.traverse(q=>{if(q.isMesh&&q.visible)objs.push(q);});}catch(e){}
+  if(objs.length&&rc.intersectObjects(objs,false).some(q=>q.object.visible))return false;
+  return true;}
+function losTarget(){const H=mchMine();if(H&&H.V&&BRD.in){const c=new THREE.Vector3();H.V.g.getWorldPosition(c);c.y+=1.3;return c;}
+  if(typeof HERO!=="undefined"&&HERO.g&&HERO.on){return HERO.g.position.clone().add(new THREE.Vector3(0,1.2,0));}return null;}
+/* ответный огонь: стреляют только те, кто видит цель */
+if(!SOL.mW){SOL.mW=1;const _sMS=mchShooters;mchShooters=function(){const L=_sMS();const tg=losTarget();if(!tg)return L;
+  SOL.L.forEach((P,i)=>{if(P.st||!P.m.visible)return;const c=new THREE.Vector3();P.m.getWorldPosition(c);c.y+=1.4;L.push({id:"s"+i,src:({rifle:"стрелок",mg:"пулемётчик",mp:"автоматчик"}[P.role]||"боец"),cal:7.62,p:c,rl:R(2.5,4.5)});});
+  const out=[];L.forEach(s=>{const skip=s.id==="veh"?s.V:null;let ok=true;try{ok=losClear(s.p,tg,skip);}catch(e){}s.los=ok;if(ok)out.push(s);else SOL.blocked=(SOL.blocked||0)+1;});SOL.lastN=[L.length,out.length];return out;};}
+/* сцепление по погоде: мокрый асфальт/грунт и снег снижают коэффициент сцепления */
+if(!SOL.dW){SOL.dW=1;const _sD=driveTick;driveTick=function(dt){const wx=$("wx")?$("wx").value:"clear",k=wx==="rain"?.8:wx==="snow"?.65:1;if(k===1)return _sD(dt);
+  const d=S.drive;if(!d)return _sD(dt);const v0=d.v||0;_sD(dt);/* ускорение/торможение ограничены сцеплением: уменьшаем изменение скорости сверх предела μ·g·k */
+  const lim=9.81*(VT[S.vt]&&VT[S.vt].run&&VT[S.vt].run.kind==="wheel"?.7:.8)*k*dt,dv=(d.v||0)-v0;if(Math.abs(dv)>lim){d.v=v0+Math.sign(dv)*lim;d.vp=d.v;}};}
 /* ===== v33: Героиня — реалистичная модель по фото (скелет со скиннингом) (≈1,70 м, длинные платиновые волосы, чёрный комбинезон, белый длинный кардиган, белые кроссовки), ставится на карту, управление от третьего лица ===== */
 const HERO={on:false,place:false,g:null,v:new THREE.Vector3(),vy:0,yaw:0,ph:0,spd:0,air:false,cy:0,cp:.28,cd:3.4,keys:{},joy:{x:0,y:0},run:false,jumpQ:false,save:null,col:[],colT:0,camP:null};
 S.hero=HERO;
