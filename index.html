@@ -5291,7 +5291,7 @@ function visualFix(){try{
     const sh=new THREE.Shape();sh.moveTo(-.33,0);sh.lineTo(.33,0);sh.lineTo(.2,.28);sh.lineTo(.1,.82);sh.lineTo(-.1,.82);sh.lineTo(-.2,.28);sh.closePath();
     const g=new THREE.ExtrudeGeometry(sh,{depth:5.8,bevelEnabled:true,bevelThickness:.02,bevelSize:.02,bevelSegments:1});g.translate(0,0,-2.9);
     const t=ct?ct.clone():null;if(t){t.needsUpdate=true;t.repeat.set(.6,.6);}
-    o.geometry.dispose();o.geometry=g;o.material=new THREE.MeshStandardMaterial({color:0x8f8a80,map:t,roughness:.95,metalness:0});o.position.y=0;o.castShadow=o.receiveShadow=true;}});
+    o.geometry.dispose();o.geometry=g;o.material=new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:.95,metalness:0});o.position.y=0;o.castShadow=o.receiveShadow=true;}});
   /* слишком белая гравийная дорога и светлая стойка мишени */
   if(typeof road!=="undefined"&&road.material){road.material.color.copy(linC(0xb8b0a0));road.material.roughness=1;}
   [post,foot].forEach(m=>{m.material.color.copy(linC(0x4a5040));m.material.metalness=.2;m.material.roughness=.75;});
