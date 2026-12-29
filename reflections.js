@@ -12,7 +12,7 @@
   g.createReflections = function (o) {
     const THREE = g.THREE, scene = o.scene, renderer = o.renderer, size = o.size || 128, every = o.interval || 2;
     const rt = new THREE.WebGLCubeRenderTarget(size, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-    if (THREE.sRGBEncoding !== undefined) rt.texture.encoding = THREE.sRGBEncoding;
+    if (THREE.SRGBColorSpace) rt.texture.colorSpace = THREE.SRGBColorSpace;
     const cam = new THREE.CubeCamera(.5, 800, rt); cam.position.copy(o.center || new THREE.Vector3(0, 1.5, 0)); scene.add(cam);
     const mats = []; let t = every, wet = 0, plane = null;
     function refresh() { const hide = mats.map(m => m.__mesh).filter(Boolean); hide.forEach(m => m.visible = false); cam.update(renderer, scene); hide.forEach(m => m.visible = true); }

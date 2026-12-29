@@ -596,7 +596,8 @@ html,body,.hud,.hud *,.sheet,.sheet *{touch-action:manipulation}
         <div><label for="wind">Боковой ветер <b id="windTxt">0 м/с</b></label><input id="wind" type="range" min="-15" max="15" step="1" value="0"></div>
         <div><label for="wx">Погода и время</label><select id="wx"><option value="clear">Ясно, день</option><option value="overcast">Пасмурно</option><option value="rain">Дождь</option><option value="snow">Снег</option><option value="fog">Туман</option><option value="sunset">Закат</option></select></div>
         <div><label><input type="checkbox" id="rfl"> Отражения на металле (нагружает телефон)</label></div>
-        <div><label><input type="checkbox" id="pp" checked> Свечение и плёночный тон (постобработка; выключается сама, если телефон не успевает)</label></div>
+        <div><label for="gfxQ">Качество графики</label><select id="gfxQ"><option value="low">Низкое</option><option value="medium">Среднее</option><option value="high">Высокое</option><option value="ultra">Ультра</option></select></div>
+        <div><label><input type="checkbox" id="pp" checked> Постобработка (свечение, сглаживание, тон)</label></div>
         <div><label for="temp">Температура воздуха <b id="tempTxt">+15 °C</b></label><input id="temp" type="range" min="-40" max="45" step="1" value="15"></div>
         <div><label for="move">Движение мишени <b id="moveTxt">стоит</b></label><input id="move" type="range" min="0" max="15" step="1" value="0"></div>
       </div>
@@ -633,20 +634,58 @@ html,body,.hud,.hud *,.sheet,.sheet *{touch-action:manipulation}
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="environment.js"></script>
-<script src="lighting.js"></script>
-<script src="reflections.js"></script>
-<script src="models-v3.js"></script>
-<script src="models-v3-tanks.js">
+<script type="importmap">
+{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/jsm/"}}
 </script>
+<script type="module">
+import * as THREE_NS from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { SAOPass } from 'three/addons/postprocessing/SAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+if (THREE_NS.ColorManagement) THREE_NS.ColorManagement.enabled = true;
+try {
+  Object.defineProperty(THREE_NS.Texture.prototype, 'encoding', {
+    get() { return this.colorSpace; },
+    set(v) { this.colorSpace = v; },
+    configurable: true
+  });
+} catch (e) {}
+
+class WebGLMultisampleRenderTargetCompat extends THREE_NS.WebGLRenderTarget {
+  constructor(w, h, opts) {
+    super(w, h, Object.assign({ samples: 4 }, opts || {}));
+  }
+}
+
+window.THREE = Object.assign({}, THREE_NS, {
+  OrbitControls, RoundedBoxGeometry, RoomEnvironment,
+  EffectComposer, RenderPass, UnrealBloomPass, SMAAPass, SAOPass, OutputPass, ShaderPass,
+  WebGLMultisampleRenderTarget: WebGLMultisampleRenderTargetCompat,
+  sRGBEncoding: THREE_NS.SRGBColorSpace,
+  LinearEncoding: THREE_NS.LinearSRGBColorSpace
+});
+window.__threeReady = true;
+if (window.__onThreeReady) window.__onThreeReady();
+</script>
+<script defer src="environment.js"></script>
+<script defer src="lighting.js"></script>
+<script defer src="reflections.js"></script>
+<script defer src="models-v3.js"></script>
+<script defer src="models-v3-tanks.js"></script>
 <script type="text/plain" id="mainJS">
 const $=id=>document.getElementById(id);
 /* цвета материалов задаются в sRGB, а освещение считается в линейном пространстве: без перевода
    все однотонные поверхности выходили бледными и «выцветшими». Перевод делается один раз при создании материала. */
-(function(){try{const B=THREE.MeshStandardMaterial;if(!B||B.__lin)return;class L extends B{constructor(p){super(p);if(p&&p.color!==undefined&&this.color&&this.color.convertSRGBToLinear)this.color.convertSRGBToLinear();}}L.__lin=true;THREE.MeshStandardMaterial=L;}catch(e){}})();
-const linC=h=>{const c=new THREE.Color(h);return c.convertSRGBToLinear?c.convertSRGBToLinear():c;};
+(function(){try{if(THREE.ColorManagement&&THREE.ColorManagement.enabled)return;const B=THREE.MeshStandardMaterial;if(!B||B.__lin)return;class L extends B{constructor(p){super(p);if(p&&p.color!==undefined&&this.color&&this.color.convertSRGBToLinear)this.color.convertSRGBToLinear();}}L.__lin=true;THREE.MeshStandardMaterial=L;}catch(e){}})();
+const linC=h=>{const c=new THREE.Color(h);return (THREE.ColorManagement&&THREE.ColorManagement.enabled)?c:(c.convertSRGBToLinear?c.convertSRGBToLinear():c);};
 
 /* ленивая загрузка растровых текстур: при ошибке остаётся процедурная текстура */
 function LZIMG(u,fn){const C=LZIMG.c||(LZIMG.c={});let e=C[u];if(!e){e=C[u]={q:[],img:null,err:false};const im=new Image();im.onload=()=>{e.img=im;e.q.splice(0).forEach(f=>{try{f(im);}catch(x){console.error(x);}});};im.onerror=()=>{e.err=true;e.q.length=0;};im.src=u;}
@@ -888,24 +927,30 @@ renderer.domElement.addEventListener("webglcontextrestored",()=>{location.reload
 renderer.setPixelRatio(Math.min(2,devicePixelRatio));
 renderer.shadowMap.enabled=true;
 if(THREE.PCFSoftShadowMap!==undefined)renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
+if(THREE.SRGBColorSpace)renderer.outputColorSpace=THREE.SRGBColorSpace;else if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
 if(THREE.ACESFilmicToneMapping!==undefined){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;}
 var V43={armorN:null,q:"high"};try{LZIMG("textures/ai/armor_n.webp",im=>{V43.armorN=im;try{const old=(AI()||{}).cast_n;const seen=new Set();scene.traverse(o=>{const m=o.material;if(!m||!m.normalMap||seen.has(m))return;seen.add(m);if(old&&m.normalMap.image===old){const t=new THREE.Texture(im);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.copy(m.normalMap.repeat);t.needsUpdate=true;m.normalMap=t;m.normalScale.set(.8,.8);m.needsUpdate=true;}});}catch(e){}});}catch(e){}
 function buildEnv(){try{if(!THREE.PMREMGenerator)return;const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene();
-  const g=new THREE.SphereGeometry(50,32,16),cols=[],pos=g.attributes.position;for(let i=0;i<pos.count;i++){const y=pos.getY(i)/50;const c=y>0?[.45+.25*(1-y),.6+.2*(1-y),.78]:[.42,.4,.3];cols.push(...c);}
-  g.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));es.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
-  const sunb=new THREE.Mesh(new THREE.SphereGeometry(4,16,8),new THREE.MeshBasicMaterial({color:0xfff6dd}));sunb.position.set(-20,30,10);es.add(sunb);
-  return pm.fromScene(es,.04).texture;}catch(e){return null;}}
+  const g=new THREE.SphereGeometry(60,36,20),cols=[],pos=g.attributes.position;
+  for(let i=0;i<pos.count;i++){const y=pos.getY(i)/60;
+    const c=y>0?[0.32+0.68*Math.pow(1-y,1.6),0.52+0.46*Math.pow(1-y,1.3),0.88+0.12*(1-y)]:[0.24+0.14*(1+y),0.23+0.12*(1+y),0.19+0.09*(1+y)];
+    cols.push(c[0]*1.35,c[1]*1.35,c[2]*1.35);}
+  g.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));
+  es.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+  const sunCol=new THREE.Color(4.5,4.1,3.3);
+  const sunb=new THREE.Mesh(new THREE.SphereGeometry(5.5,20,12),new THREE.MeshBasicMaterial({color:sunCol}));sunb.position.set(-22,34,12);es.add(sunb);
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(12,20,12),new THREE.MeshBasicMaterial({color:new THREE.Color(1.8,1.65,1.3),transparent:true,opacity:.35}));halo.position.copy(sunb.position);es.add(halo);
+  const tex=pm.fromScene(es,.035).texture;pm.dispose();return tex;}catch(e){return null;}}
 app.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 {const cv=document.createElement("canvas");cv.width=4;cv.height=512;const c=cv.getContext("2d");const gr=c.createLinearGradient(0,0,0,512);
   gr.addColorStop(0,"#4a74a0");gr.addColorStop(.35,"#7d9fbe");gr.addColorStop(.62,"#b3c6d2");gr.addColorStop(.8,"#d2d6cc");gr.addColorStop(1,"#ddd5bd");c.fillStyle=gr;c.fillRect(0,0,4,512);
-  const bg=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding!==undefined)bg.encoding=THREE.sRGBEncoding;scene.background=bg;S.dayBg=bg;}
+  const bg=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)bg.colorSpace=THREE.SRGBColorSpace;scene.background=bg;S.dayBg=bg;}
 scene.fog=new THREE.Fog(0x9fb3b8,90,420);
 const camera=new THREE.PerspectiveCamera(50,1,0.1,1000);
-const hemi=new THREE.HemisphereLight(0xdfe8f0,0x4a4630,.55);scene.add(hemi);
+const hemi=new THREE.HemisphereLight(0xdfe8f0,0x4a4630,1.05);scene.add(hemi);
 S.env=buildEnv();if(S.env)scene.environment=S.env;
-const sun=new THREE.DirectionalLight(0xfff2d8,1.0);
+const sun=new THREE.DirectionalLight(0xfff2d8,2.9);
 sun.position.set(-30,50,20);sun.castShadow=true;
 {const big=!MOBILE&&renderer.capabilities&&renderer.capabilities.maxTextureSize>=8192;sun.shadow.mapSize.set(big?4096:2048,big?4096:2048);}if(sun.shadow)sun.shadow.bias=-.0004;Object.assign(sun.shadow.camera,{left:-20,right:20,top:100,bottom:-20,near:1,far:150});
 sun.target.position.set(0,0,40);scene.add(sun,sun.target);
@@ -1034,7 +1079,7 @@ function tex(key,rep=1){if(TX[key])return TX[key];
   if(["rha","hh","dual","cast"].includes(key))steelWear(c,key);
   else if(key==="ti")tiWear(c);else if(key==="al"||key==="mg")alWear(c);
   else if(["cer","b4c","sic"].includes(key))tileWear(c,key);
-  const t=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;if(t.repeat)t.repeat.set(rep,rep);t.anisotropy=Math.min(ANISO,renderer.capabilities&&renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():4);TX[key]=t;return t;}
+  const t=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;if(t.repeat)t.repeat.set(rep,rep);t.anisotropy=Math.min(ANISO,renderer.capabilities&&renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():4);TX[key]=t;return t;}
 const box=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m;};
 const rR=(a,b)=>a+Math.random()*(b-a);
 const GRASS={t:{value:0},w:{value:1}};
@@ -2328,7 +2373,7 @@ function decal(kind,size,big,mask){
   if(mask&&S.poly&&c.globalCompositeOperation!==undefined){c.save();c.globalCompositeOperation="destination-in";c.beginPath();
     S.poly.forEach((P,j)=>{const ux=(P[0]-mask.x)*(mask.flip?-1:1),uy=P[1]-mask.y,dx=ux*Math.cos(rot)+uy*Math.sin(rot),dy=-ux*Math.sin(rot)+uy*Math.cos(rot),X=128+dx/size*256,Y=128-dy/size*256;j?c.lineTo(X,Y):c.moveTo(X,Y);});
     c.closePath();c.fillStyle="#000";c.fill();c.restore();}
-  const tex=new THREE.CanvasTexture(cv);tex.anisotropy=4;if(THREE.sRGBEncoding!==undefined)tex.encoding=THREE.sRGBEncoding;
+  const tex=new THREE.CanvasTexture(cv);tex.anisotropy=4;if(THREE.SRGBColorSpace)tex.colorSpace=THREE.SRGBColorSpace;
   const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,roughness:.85,metalness:.15,envMapIntensity:.12}));
   m.rotation.z=rot;return m;
 }
@@ -2360,7 +2405,7 @@ function spkInit(){try{if(!THREE.InstancedBufferGeometry||!THREE.InstancedBuffer
       "void main(){vec4 h=projectionMatrix*modelViewMatrix*vec4(iHead,1.);vec4 t=projectionMatrix*modelViewMatrix*vec4(iTail,1.);"+
       "vec2 hs=h.xy/max(h.w,1e-3),ts=t.xy/max(t.w,1e-3);vec2 d=(hs-ts)*uRes*.5;float L=length(d);vec2 dr=L>1e-3?d/L:vec2(1.,0.);vec2 nr=vec2(-dr.y,dr.x);"+
       "vec4 p=mix(t,h,position.y);p.xy+=(nr*position.x+dr*(position.y*2.-1.))*iW*2./uRes*p.w;gl_Position=p;vC=iCol;vU=position.xy;}",
-    fragmentShader:"varying vec4 vC;varying vec2 vU;\nvoid main(){float a=(1.-vU.x*vU.x)*mix(.1,1.,vU.y*vU.y);gl_FragColor=vec4(vC.rgb,vC.a*a);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}"});
+    fragmentShader:"varying vec4 vC;varying vec2 vU;\nvoid main(){float a=(1.-vU.x*vU.x)*mix(.1,1.,vU.y*vU.y);gl_FragColor=vec4(vC.rgb,vC.a*a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}"});
   const m=new THREE.Mesh(g,mat);m.frustumCulled=false;m.renderOrder=6;m.raycast=()=>{};scene.add(m);return{N,m,g,mat,aH,aT,aC,aW,H,T,C,W,P:[],res:new THREE.Vector2()};}catch(e){return false;}}
 function spkOK(){if(SPK===null)SPK=spkInit();return!!SPK;}
 /* o.hot — начальная «температура» (1 ≈ 1600 °C, белое каление), o.life — множитель времени жизни, o.w — толщина полосы */
@@ -2386,7 +2431,7 @@ function flashTex(){if(FLT)return FLT;const cv=document.createElement("canvas");
   const g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.1,"rgba(255,250,235,.95)");g.addColorStop(.3,"rgba(255,214,150,.38)");g.addColorStop(.6,"rgba(255,170,90,.1)");g.addColorStop(1,"rgba(255,150,60,0)");
   c.fillStyle=g;c.fillRect(0,0,128,128);if(c.globalCompositeOperation!==undefined)c.globalCompositeOperation="lighter";
   for(let i=0;i<6;i++){const a=i/6*Math.PI+(Math.random()-.5)*.25,L=36+Math.random()*26;c.save();c.translate(64,64);c.rotate(a);const lg=c.createLinearGradient(-L,0,L,0);lg.addColorStop(0,"rgba(255,235,200,0)");lg.addColorStop(.5,"rgba(255,246,228,.5)");lg.addColorStop(1,"rgba(255,235,200,0)");c.fillStyle=lg;c.fillRect(-L,-.8,2*L,1.6);c.restore();}
-  FLT=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)FLT.encoding=THREE.sRGBEncoding;return FLT;}
+  FLT=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)FLT.colorSpace=THREE.SRGBColorSpace;return FLT;}
 function impactFlash(p,cal,kind){if(reduce||!p||!THREE.Sprite)return;const t=flashTex();if(!t)return;let o=IFL.find(x=>!x.on);
   if(!o){if(IFL.length>=6)o=IFL[0];else{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));m.visible=false;m.renderOrder=7;m.raycast=()=>{};scene.add(m);o={m,on:false};IFL.push(o);}}
   const sz=(kind==="heat"?1.15:kind==="rico"?.5:.8)*Math.max(.3,Math.min(2.2,cal/120)),tc=camera.position.clone().sub(p),L=tc.length();
@@ -2416,13 +2461,13 @@ const FBF="uniform float uK,uHeat,uSoot,uSeed,uOp,uTime;varying vec2 vUv;\n"+FXN
   "float edge=rad*(.78+.38*(n-.5)+.12*(m-.5));float sh=1.-smoothstep(edge*.74,edge,r);if(sh<.003)discard;"+
   "float T=uHeat*exp(-k*1.25)*(1.2-.7*r/max(rad,.05))+(m-.5)*.35*exp(-k);float hot=smoothstep(.1,.42,T);"+
   "vec3 smk=mix(vec3(.06,.055,.05),vec3(.36,.34,.31),1.-uSoot)*(.55+.6*n);vec3 col=mix(smk,bb(T)*(.3+T*T*4.),hot);"+
-  "gl_FragColor=vec4(col,sh*uOp*mix(.78,1.,hot));\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}";
+  "gl_FragColor=vec4(col,sh*uOp*mix(.78,1.,hot));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}";
 const FLF="uniform float uTime,uSeed,uI;uniform vec3 uTint;varying vec2 vUv;\n"+FXN+
   "void main(){vec2 p=vUv;float t=uTime*1.7+uSeed*11.;float n=fbm(vec2(p.x*3.2+uSeed,p.y*2.4-t));float m=fbm(vec2(p.x*7.+uSeed*3.,p.y*5.-t*1.9));"+
   "float w=(.34-.24*p.y)*(1.+.5*(n-.5));float x=abs(p.x-.5+(m-.5)*.34*p.y+(n-.5)*.12*p.y);"+
   "float sh=smoothstep(w,w*.3,x)*smoothstep(1.,.2,p.y+(n-.5)*.7+(m-.5)*.25)*smoothstep(0.,.06,p.y);if(sh<.003)discard;"+
   "float T=sh*(1.1-p.y*.85)+(m-.5)*.25;vec3 c=mix(vec3(.45,.05,0.),vec3(1.,.36,.04),smoothstep(.12,.45,T));c=mix(c,vec3(1.,.66,.2),smoothstep(.5,.85,T));c=mix(c,vec3(1.,.84,.52),smoothstep(.9,1.15,T));"+
-  "gl_FragColor=vec4(c*uTint*uI*(.42+T*1.25),sh*min(1.,uI)*.9);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}";
+  "gl_FragColor=vec4(c*uTint*uI*(.42+T*1.25),sh*min(1.,uI)*.9);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}";
 var FBP=[],FXQ=[],FLG=null;
 function fxOK(){return!!(THREE.ShaderMaterial&&THREE.PlaneGeometry)&&!reduce;}
 function fxLater(t,fn){FXQ.push({t,fn});}
@@ -4167,7 +4212,7 @@ function heroModel(){const G=new THREE.Group();
       g.setIndex(this.ix);g.computeVertexNormals();return g;}});
   const skinned=(gb,m)=>{const o=new THREE.SkinnedMesh(gb.geo(),m);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.raycast=()=>{};G.add(o);o.bind(skel);return o;};
   const rigid=(geo,m,par,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);o.castShadow=o.receiveShadow=true;o.raycast=()=>{};par.add(o);return o;};
-  const cTex=(w,h,f,rep)=>{const c=document.createElement("canvas");c.width=w;c.height=h;f(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;
+  const cTex=(w,h,f,rep)=>{const c=document.createElement("canvas");c.width=w;c.height=h;f(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
     t.anisotropy=4;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}return t;};
   const SKIN=0xefc4ad,BLK=lin(0x101013),SK=lin(SKIN),SOCK=lin(0xf3f2ef);
   /* ===== тело: туловище, шея, ноги, руки — гладкие сечения, суставы через веса ===== */
@@ -4326,7 +4371,7 @@ function heroModel(){const G=new THREE.Group();
   /* подпись */
   const c=document.createElement("canvas");c.width=256;c.height=64;const x=c.getContext("2d");x.font="600 34px 'UI Mono', monospace";x.textAlign="center";x.textBaseline="middle";
   x.fillStyle="rgba(10,14,10,.62)";x.fillRect(18,8,220,48);x.strokeStyle="#ffffff";x.lineWidth=3;x.strokeRect(18,8,220,48);x.fillStyle="#ffffff";/* v43: без надписи над персонажем */
-  const tx=new THREE.CanvasTexture(c);if(THREE.sRGBEncoding!==undefined)tx.encoding=THREE.sRGBEncoding;
+  const tx=new THREE.CanvasTexture(c);if(THREE.SRGBColorSpace)tx.colorSpace=THREE.SRGBColorSpace;
   const lb=new THREE.Mesh(new THREE.PlaneGeometry(.48,.12),new THREE.MeshBasicMaterial({map:tx,depthTest:false,depthWrite:false,transparent:true,toneMapped:false}));lb.position.y=1.98;lb.renderOrder=5;lb.visible=false;/* v43 */lb.raycast=()=>{};G.add(lb);
   G.userData={B:{hips,spine,chest,neck,head,hairM,hairL,coatL,coatR,coatB},arm,leg,lb,skel,sp:{hm:0,hmv:0,hl:0,hlv:0,cb:0,cl:0,cr:0}};return G;}
 
@@ -4899,7 +4944,7 @@ let SKIRT=null;try{if(ENV&&THREE.CylinderGeometry){SKIRT=new THREE.Mesh(new THRE
 try{if(typeof createLighting==="function")LIT=createLighting({scene,renderer,sun,hemi,target:sun.target.position,time:.5});}catch(e){LIT=null;}
 try{if(LIT&&LIT.setTimeOfDay){const st0=LIT.setTimeOfDay,fix=t=>{st0(t);try{if(S.night)return;const tg=sun.target.position,el=Math.sin((t-.25)*Math.PI*2);
   if(el>.5){const az=(t-.25)*Math.PI*2;sun.position.set(tg.x-Math.cos(az)*60-38,44+el*8,tg.z-34+Math.sin(az)*12);}
-  sun.intensity*=1.4;hemi.intensity*=.6;renderer.toneMappingExposure*=.9;}catch(e){}};LIT.setTimeOfDay=fix;fix(.5);}}catch(e){}
+  sun.intensity*=1.12;hemi.intensity*=.85;renderer.toneMappingExposure*=.95;}catch(e){}};LIT.setTimeOfDay=fix;fix(.5);}}catch(e){}
 /* ===== Мир (v58): процедурное небо с движущимися облаками и тенями от них, рельеф до горизонта с полями, грунтом и лесополосами,
    густая трава и деревья трёх пород (берёза, ель, дуб), качающиеся на ветру. Всё — декор: без столкновений и лучей прицеливания. ===== */
 var WORLD=null;
@@ -4946,7 +4991,7 @@ function wTerrainGeo(){const N=Math.round(170+70*WQ),H=5000,cx=0,cz=250,pos=[],u
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;idx.push(a,c,b,b,c,d);}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(N*N*6>65000?new THREE.Uint32BufferAttribute(idx,1):new THREE.Uint16BufferAttribute(idx,1));g.computeVertexNormals();return g;}
-function wTex(path,srgb,key){const pim=key&&typeof AI==="function"&&AI()&&AI()[key];let t;if(pim){t=new THREE.Texture(pim);t.needsUpdate=true;}else t=new THREE.TextureLoader().load((window.__EMB&&window.__EMB[path])||path);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(srgb!==false&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(ANISO,renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():4);return t;}
+function wTex(path,srgb,key){const pim=key&&typeof AI==="function"&&AI()&&AI()[key];let t;if(pim){t=new THREE.Texture(pim);t.needsUpdate=true;}else t=new THREE.TextureLoader().load((window.__EMB&&window.__EMB[path])||path);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(srgb!==false&&THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(ANISO,renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():4);return t;}
 /* материал земли: трава двух масштабов (без видимого повтора), пятна грунта, вытоптанная полоса у огневого рубежа и мишени, колеи, склоны — грунт, сухие и сочные поля, тени облаков */
 function wGroundMat(W){const m=new THREE.MeshStandardMaterial({color:0xffffff,map:W.tGrass,normalMap:W.tGrassN,normalScale:new THREE.Vector2(.9,.9),roughness:.96,metalness:0});
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tMud:{value:W.tMud},tGrav:{value:W.tGrav},uCloud:W.U.cloud,uCov:W.U.cov,uSunW:W.U.sunW,uWet:W.U.wet,uSnow:W.U.snow});
@@ -5010,11 +5055,11 @@ function wLeafTex(kind){const S2=256,cv=document.createElement("canvas");cv.widt
       const hue=oak?95+Math.random()*25:85+Math.random()*30,L=(oak?17:26)+Math.random()*(oak?18:22)+(y<128?6:0);c.fillStyle=`hsl(${hue},${oak?38:45}%,${L}%)`;
       const s3=oak?6.5:4.6;c.beginPath();c.ellipse(x,y,s3*(.6+Math.random()*.7),s3*.5*(.6+Math.random()*.6),Math.random()*3.14,0,6.283);c.fill();}
     c.strokeStyle=oak?"rgba(50,38,26,.8)":"rgba(70,60,50,.7)";for(let i=0;i<14;i++){c.lineWidth=.8+Math.random()*1.4;c.beginPath();const a=Math.random()*6.283;c.moveTo(128,128);c.lineTo(128+Math.cos(a)*90,128+Math.sin(a)*80);c.stroke();}}
-  const t=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;}
+  const t=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
 function wBarkTex(birch){const cv=document.createElement("canvas");cv.width=64;cv.height=256;const c=cv.getContext("2d");if(!c||!c.fillRect)return null;
   c.fillStyle=birch?"#dcd8cc":"#4b3b2c";c.fillRect(0,0,64,256);for(let i=0;i<(birch?60:220);i++){const y=Math.random()*256,w=birch?4+Math.random()*26:1+Math.random()*3;
     c.fillStyle=birch?`rgba(30,28,26,${.5+Math.random()*.45})`:`rgba(${Math.random()<.5?20:110},${Math.random()<.5?16:90},${Math.random()<.5?12:70},.45)`;birch?c.fillRect(Math.random()*64,y,w,1+Math.random()*3):c.fillRect(Math.random()*64,0,w,256);}
-  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;return t;}
+  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;}
 /* слить геометрии (позиции, нормали, uv) в одну */
 function wMerge(list){let nv=0,ni=0;list.forEach(g=>{nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;});
   const P=new Float32Array(nv*3),Nn=new Float32Array(nv*3),U=new Float32Array(nv*2),I=new Uint32Array(ni);let ov=0,oi=0;
@@ -5138,7 +5183,7 @@ void main(){vec2 q=vUv*2.-1.;float r=length(q);if(r>1.)discard;vec2 nu=vUv*.5+vC
   col=mix(col,col*vec3(1.08,1.04,.98)+uSunC*.05*dif,(1.-core)*.4);
   gl_FragColor=vec4(col,a*vA.y);
 #include <tonemapping_fragment>
-#include <encodings_fragment>
+#include <colorspace_fragment>
 #include <fog_fragment>
 }`});
   const mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;mesh.renderOrder=6;mesh.raycast=()=>{};scene.add(mesh);
@@ -5192,7 +5237,7 @@ function gfxAO(){if(GFX.ao||!THREE.BufferGeometry||!THREE.Box3)return;const t=gf
     pos.push(cx-hx,y,cz-hz,cx+hx,y,cz-hz,cx+hx,y,cz+hz,cx-hx,y,cz+hz);uv.push(0,0,1,0,1,1,0,1);idx.push(n*4,n*4+2,n*4+1,n*4,n*4+3,n*4+2);n++;});
   if(!n)return;const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,color:0x000000,alphaTest:0}));
-  m.material.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <map_fragment>","vec4 aoT=texture2D(map,vUv);diffuseColor=vec4(0.,0.,0.,aoT.a*opacity);");};
+  m.material.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <map_fragment>","vec4 aoT=texture2D(map,vMapUv);diffuseColor=vec4(0.,0.,0.,aoT.a*opacity);");};
   m.renderOrder=1;m.raycast=()=>{};m.frustumCulled=false;m.userData.decor=true;scene.add(m);GFX.ao=m;}
 /* материалы: бетон темнее (натуральное альбедо ≈0,35), осколки — матовая сталь, а не зеркала на фоне неба */
 function gfxMats(){try{scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==="ExtrudeGeometry"&&o.material&&o.material.color&&o.material.color.getHex()===0xb4b0a6)o.material.color.setHex(0x938e84);});}catch(e){}
@@ -5229,11 +5274,11 @@ function concreteTex(){if(CONC_T)return CONC_T;const cv=document.createElement("
   c.fillStyle="#8b8880";c.fillRect(0,0,256,256);for(let i=0;i<5000;i++){const v=Math.random();c.fillStyle=v<.5?"rgba(60,58,52,.25)":"rgba(170,166,156,.25)";c.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*2,1+Math.random()*2);}
   for(let i=0;i<14;i++){const x=Math.random()*256,g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,"rgba(50,44,36,.25)");g.addColorStop(1,"rgba(50,44,36,0)");c.fillStyle=g;c.fillRect(x,0,3+Math.random()*6,256);}
   c.strokeStyle="rgba(40,38,34,.5)";c.lineWidth=1;for(let i=0;i<6;i++){let x=Math.random()*256,y=Math.random()*256;c.beginPath();c.moveTo(x,y);for(let k=0;k<6;k++){x+=(Math.random()-.5)*30;y+=Math.random()*20;c.lineTo(x,y);}c.stroke();}
-  const t=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;CONC_T=t;return t;}
+  const t=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;CONC_T=t;return t;}
 function softCloudTex(){const cv=document.createElement("canvas");cv.width=512;cv.height=256;const c=cv.getContext("2d");if(!c||!c.createRadialGradient)return null;
   for(let i=0;i<46;i++){const x=90+Math.random()*330,y=110+Math.random()*70-Math.abs(x-256)*.12,r=30+Math.random()*60,g=c.createRadialGradient(x,y,0,x,y,r);const b=225+Math.random()*30|0;
     g.addColorStop(0,`rgba(${b},${b},${b+4},.55)`);g.addColorStop(.6,`rgba(${b-20},${b-18},${b-10},.25)`);g.addColorStop(1,"rgba(200,205,215,0)");c.fillStyle=g;c.fillRect(0,0,512,256);}
-  const t=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;return t;}
+  const t=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;}
 function visualFix(){try{
   /* бетонные блоки вдоль дороги: вместо белых коробок — бетонные отбойники «Нью-Джерси» */
   const ct=concreteTex();scene.children.forEach(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==="BoxGeometry"&&o.material&&o.material.color&&o.material.color.getHex()===0xb7a989&&o.geometry.parameters.depth===6){
@@ -5250,7 +5295,7 @@ function visualFix(){try{
       c.fillStyle="#a8916a";c.fillRect(0,0,512,384);for(let i=0;i<180;i++){const y=Math.random()*384;c.strokeStyle=`rgba(${Math.random()<.5?"90,70,45":"190,165,120"},${.15+Math.random()*.2})`;c.lineWidth=.5+Math.random()*1.5;c.beginPath();c.moveTo(0,y);for(let x=0;x<=512;x+=32)c.lineTo(x,y+Math.sin(x*.02+i)*3);c.stroke();}
       c.strokeStyle="rgba(40,30,20,.35)";c.lineWidth=1;for(let x=0;x<=512;x+=512/28){c.beginPath();c.moveTo(x,0);c.lineTo(x,384);c.stroke();}for(let y=0;y<=384;y+=384/21){c.beginPath();c.moveTo(0,y);c.lineTo(512,y);c.stroke();}
       c.strokeStyle="rgba(150,30,20,.6)";c.lineWidth=2;c.beginPath();c.moveTo(256,0);c.lineTo(256,384);c.moveTo(0,192);c.lineTo(512,192);c.stroke();c.fillStyle="rgba(40,28,18,.7)";c.font="bold 16px sans-serif";/* v43: без надписи */
-      const t=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;witness.material.map=t;witness.material.color.copy(linC(0xffffff));witness.material.needsUpdate=true;}}
+      const t=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;witness.material.map=t;witness.material.color.copy(linC(0xffffff));witness.material.needsUpdate=true;}}
   if(ENV&&ENV.root){const ctex=softCloudTex();
     ENV.root.traverse(o=>{
       /* «пиксельные» облака-спрайты заменены мягкими */
@@ -5393,10 +5438,10 @@ function vehRM(kind){const key=kind+"_rm";if(VEHTX[key])return VEHTX[key];const 
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(renderer.capabilities)t.anisotropy=Math.min(ANISO,renderer.capabilities.getMaxAnisotropy());return VEHTX[key]=t;}
 /* ===== Покадровые эффекты из атласов 4×4: взрыв на грунте, вспышка с искрами и осколками, клуб дыма ===== */
 var FXA={tex:{},pool:[],live:[]};
-function fxaInit(){try{const A=AI()||{};["exp","spark","smoke"].forEach(k=>{const im=A["atlas_"+k];if(!im)return;const t=new THREE.Texture(im);t.needsUpdate=true;if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearMipmapLinearFilter;FXA.tex[k]=t;});}catch(e){}}
+function fxaInit(){try{const A=AI()||{};["exp","spark","smoke"].forEach(k=>{const im=A["atlas_"+k];if(!im)return;const t=new THREE.Texture(im);t.needsUpdate=true;if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearMipmapLinearFilter;FXA.tex[k]=t;});}catch(e){}}
 function fxaSprite(kind){let o=FXA.pool.find(p=>!p.on&&p.kind===kind);if(o)return o;if(!FXA.tex[kind]||FXA.pool.length>60)return null;
   const u={value:new THREE.Vector4(0,.75,.25,.25)},mat=new THREE.SpriteMaterial({map:FXA.tex[kind],transparent:true,depthWrite:false,fog:true});
-  mat.onBeforeCompile=sh=>{sh.uniforms.uFr=u;sh.vertexShader="uniform vec4 uFr;\n"+sh.vertexShader.replace("#include <uv_vertex>","vUv=uv*uFr.zw+uFr.xy;");};mat.customProgramCacheKey=()=>"fxa";
+  mat.onBeforeCompile=sh=>{sh.uniforms.uFr=u;sh.vertexShader="uniform vec4 uFr;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv=uv*uFr.zw+uFr.xy;\n#endif");};mat.customProgramCacheKey=()=>"fxa";
   const sp=new THREE.Sprite(mat);sp.visible=false;scene.add(sp);o={sp,u,kind,on:false};FXA.pool.push(o);return o;}
 /* kind: exp — взрыв на грунте (низ кадра — земля), spark — вспышка удара, smoke — клуб дыма
    size — высота кадра в метрах, life — длительность, glow — яркость (больше 1 даёт свечение при постобработке) */
@@ -6159,13 +6204,13 @@ function vehCamo(kind){if(VEHTX[kind])return VEHTX[kind];const cv=document.creat
   const id=c.getImageData?c.getImageData(0,0,512,512):null;if(id){const d=id.data;for(let i=0;i<d.length;i+=4){const n=(rnd()-.5)*22;d[i]+=n;d[i+1]+=n;d[i+2]+=n*.8;}c.putImageData(id,0,0);}
   for(let i=0;i<260;i++){c.strokeStyle=`rgba(${rnd()<.5?"190,180,150":"30,28,22"},${.08+rnd()*.18})`;c.lineWidth=.6+rnd()*1.4;const x=rnd()*512,y=rnd()*512,l=3+rnd()*14,a=rnd()*6.283;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);c.stroke();}
   for(let i=0;i<40;i++){const x=rnd()*512,y=rnd()*512,g=c.createLinearGradient(x,y,x,y+60+rnd()*80);g.addColorStop(0,"rgba(40,32,20,.18)");g.addColorStop(1,"rgba(40,32,20,0)");c.fillStyle=g;c.fillRect(x,y,2+rnd()*4,140);}
-  const t=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;if(renderer.capabilities)t.anisotropy=Math.min(ANISO,renderer.capabilities.getMaxAnisotropy());t.__P=P;VEHTX[kind]=t;vcHi(kind,t);return t;}
+  const t=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;if(renderer.capabilities)t.anisotropy=Math.min(ANISO,renderer.capabilities.getMaxAnisotropy());t.__P=P;VEHTX[kind]=t;vcHi(kind,t);return t;}
 function vehTrackTx(){if(VEHTX.trk)return VEHTX.trk;const cv=document.createElement("canvas");cv.width=64;cv.height=64;const c=cv.getContext("2d");if(!c||!c.fillRect)return null;
   c.fillStyle="#2a2926";c.fillRect(0,0,64,64);c.fillStyle="#4a4740";c.fillRect(0,0,64,10);c.fillRect(0,32,64,10);c.fillStyle="#18171500";c.fillStyle="#181715";c.fillRect(28,10,8,22);c.fillRect(28,42,8,22);
   c.fillStyle="rgba(150,120,80,.25)";for(let i=0;i<40;i++)c.fillRect(Math.random()*64,Math.random()*64,2,2);
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,24);LZIMG("textures/veh/track_a.webp",im=>{cv.width=cv.height=im.width;cv.getContext("2d").drawImage(im,0,0);t.needsUpdate=true;});return VEHTX.trk=t;}
 function vehMat(c,o){const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8,metalness:.2},o||{},{envMapIntensity:Math.min(.3,(o&&o.envMapIntensity)||.3)}));try{if(typeof gfxDust==="function"&&!(o&&(o.metalness>.85||o.emissive)))gfxDust(m,1.3);}catch(e){}return m;}
-function vehTex(rep){const kk=VT[S.vt]&&VT[S.vt].camo||S.vt,t0=vehCamo(kk);if(!t0)return null;const t=t0.clone();t.encoding=t0.encoding;t.needsUpdate=true;t.repeat.set(rep[0],rep[1]);const L=VCCL[kk]||(VCCL[kk]=[]);L.push(t);if(L.length>40)L.shift();return t;}
+function vehTex(rep){const kk=VT[S.vt]&&VT[S.vt].camo||S.vt,t0=vehCamo(kk);if(!t0)return null;const t=t0.clone();t.colorSpace=t0.colorSpace;t.needsUpdate=true;t.repeat.set(rep[0],rep[1]);const L=VCCL[kk]||(VCCL[kk]=[]);L.push(t);if(L.length>40)L.shift();return t;}
 /* плоские участки брони по зонам — по ним рисуются экраны, накладки, ДЗ и подписи */
 /* базис участка брони всегда правый (u×v=n): иначе поворот из отражённого базиса разворачивал экраны, блоки ДЗ, номера и грязь на одном борту поперёк брони */
 function vehRH(out){const t=new THREE.Vector3();out.forEach(p=>{if(t.crossVectors(p.u,p.v).dot(p.n)<0)p.u.negate();});return out;}
@@ -6352,10 +6397,10 @@ function vehBuild(){
     const px=new THREE.Mesh(new THREE.BoxGeometry(Wc,.02,Lc),proxyM);px.position.set(0,H,T0.p[2]);bg.add(px);tag(px,"hull");px.userData.roofCage=1;}}
   /* тактические номера и грязь на нижней части корпуса — накладки поверх брони, в попаданиях не участвуют */
   try{const num=String(100+((Math.random()*800)|0)),nt=(()=>{const cv=document.createElement("canvas");cv.width=256;cv.height=128;const c=cv.getContext("2d");if(!c||!c.fillText)return null;c.font="bold 96px sans-serif";c.textAlign="center";c.fillStyle="rgba(236,232,220,.92)";c.fillText(num,128,100);
-      for(let i=0;i<260;i++){c.clearRect(Math.random()*256,Math.random()*128,1+Math.random()*3,1+Math.random()*3);}const t=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;return t;})();
+      for(let i=0;i<260;i++){c.clearRect(Math.random()*256,Math.random()*128,1+Math.random()*3,1+Math.random()*3);}const t=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;})();
     const mudIm=(AI()||{}).mud,mt=(()=>{if(!mudIm)return null;const cv=document.createElement("canvas");cv.width=512;cv.height=256;const c=cv.getContext("2d");if(!c||!c.drawImage)return null;c.drawImage(mudIm,0,0,512,512);
       const g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(.45,"rgba(0,0,0,.6)");g.addColorStop(1,"rgba(0,0,0,0)");c.globalCompositeOperation="destination-out";c.fillStyle=g;c.fillRect(0,0,512,256);
-      for(let i=0;i<60;i++){c.beginPath();c.arc(Math.random()*512,Math.random()*200,4+Math.random()*26,0,7);c.fillStyle="rgba(0,0,0,.5)";c.fill();}const t=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;return t;})();
+      for(let i=0;i<60;i++){c.beginPath();c.arc(Math.random()*512,Math.random()*200,4+Math.random()*26,0,7);c.fillStyle="rgba(0,0,0,.5)";c.fill();}const t=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;})();
     const sideT=patches.filter(p=>p.zone==="turS"),sideH=patches.filter(p=>p.zone==="hullS"&&p.n.y<.2);
     if(false&&nt){const pick=sd=>{const L=(v.cls==="apc"?sideH:sideT).filter(p=>p.n.x*sd>.7);return L.sort((a,b)=>Math.abs(b.n.x)-Math.abs(a.n.x))[0];};
       [-1,1].forEach(sd=>{const p=pick(sd);if(!p)return;const w=Math.min(1.1,p.w*.9),m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.5),new THREE.MeshStandardMaterial({map:nt,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,roughness:.9}));
@@ -6453,7 +6498,7 @@ function dTex(kind){if(DTX[kind])return DTX[kind];const W=kind==="gouge"?256:256
   else if(kind==="gouge"){const g=c.createLinearGradient(0,cy-26,0,cy+26);g.addColorStop(0,"rgba(30,26,20,0)");g.addColorStop(.3,"rgba(60,52,40,.9)");g.addColorStop(.5,"rgba(215,205,182,1)");g.addColorStop(.7,"rgba(70,60,46,.9)");g.addColorStop(1,"rgba(30,26,20,0)");
     c.fillStyle=g;c.beginPath();c.moveTo(6,cy);c.quadraticCurveTo(W*.3,cy-24,W-10,cy-6);c.lineTo(W-4,cy+4);c.quadraticCurveTo(W*.3,cy+22,6,cy);c.fill();
     for(let i=0;i<30;i++){c.fillStyle="rgba(240,230,200,.5)";c.fillRect(W*.2+rnd()*W*.75,cy-8+rnd()*16,3,1);}}
-  const t=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;return DTX[kind]=t;}
+  const t=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return DTX[kind]=t;}
 function dFrame(vh){const fr=vh.part==="tur"||vh.part==="gun"?VEH.tg:VEH.g;const p=fr===VEH.tg?vehToTur(vh.pL):vh.pL.clone();
   const rot=v=>{const w=v.clone();if(fr===VEH.tg){const a=-(VEH.tg.rotation.y||0),x=w.x,z=w.z;w.set(x*Math.cos(a)+z*Math.sin(a),w.y,-x*Math.sin(a)+z*Math.cos(a));}return w;};
   return{fr,p,n:rot(vh.nL).normalize(),d:rot(vh.dL).normalize()};}
@@ -6529,10 +6574,10 @@ function siteTex(kind){const k="site_"+kind;if(DTX[k])return DTX[k];const cv=doc
     for(let i=0;i<40;i++){const a=rnd()*6.283,l=120+rnd()*120;c.strokeStyle="rgba(45,35,25,.35)";c.lineWidth=2+rnd()*5;c.beginPath();c.moveTo(cx+Math.cos(a)*100,cy+Math.sin(a)*100);c.lineTo(cx+Math.cos(a)*l,cy+Math.sin(a)*l);c.stroke();}
     for(let i=0;i<120;i++){const a=rnd()*6.283,r=60+rnd()*180;c.fillStyle="rgba(60,48,32,.6)";c.beginPath();c.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,1+rnd()*4,0,6.283);c.fill();}}
   else if(kind==="sign"){c.fillStyle="#e9e4d4";c.fillRect(0,0,512,512);c.fillStyle="#b3261e";c.fillRect(0,0,512,90);c.fillRect(0,422,512,90);/* v43: без надписей */}
-  const t=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;return DTX[k]=t;}
+  const t=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;return DTX[k]=t;}
 function siteBuild(){if(VSITE)return VSITE;const g=new THREE.Group();g.position.set(0,0,D);farG.add(g);
   const M2=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.95,metalness:.02},o||{}));
-  const mudT=(rx,ry)=>{try{const im=(AI()||{}).mud;if(!im)return null;const t=new THREE.Texture(im);t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t;}catch(e){return null;}};
+  const mudT=(rx,ry)=>{try{const im=(AI()||{}).mud;if(!im)return null;const t=new THREE.Texture(im);t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}catch(e){return null;}};
   const dirt=mudT(9,6)||siteTex("dirt");if(dirt&&dirt.repeat&&!dirt.image.src)dirt.repeat.set(10,7);
   const pad=new THREE.Mesh(new THREE.PlaneGeometry(64,44),M2(0xffffff,{map:dirt,polygonOffset:true,polygonOffsetFactor:-1}));pad.rotation.x=-Math.PI/2;pad.position.set(0,.02,3);pad.receiveShadow=true;g.add(pad);
   const ru=siteTex("ruts");if(ru){ru.repeat.set(8,1);const r=new THREE.Mesh(new THREE.PlaneGeometry(56,3.8),M2(0xffffff,{map:ru,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));r.rotation.x=-Math.PI/2;r.position.set(0,.03,0);g.add(r);}
@@ -8820,7 +8865,7 @@ const B_VOID=[{x0:32,x1:150,z0:20,z1:28},{x0:72,x1:150,z0:44,z1:52},{x0:8,x1:28,
 /* ---------- текстуры (рисуются на холсте) ---------- */
 function bCv(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");draw(g,w,h);const t=new THREE.CanvasTexture(c);
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;}
-function bSRGB(t){if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;return t;}
+function bSRGB(t){if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;}
 const bRnd=(()=>{let s=12345;return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};})();
 /* кирпич 250×65 мм, шов 10 мм, ложковая перевязка; тёплый розово-красный с разбросом тона, как на фасаде */
 function bBrickTex(normal){const W=512,H=512,bw=W/8,bh=H/28;return bCv(W,H,(g)=>{
@@ -8859,13 +8904,20 @@ function bSignTex(){return bSRGB(bCv(1024,512,(g,W,H)=>{const h=H/8;B_SIGNS.forE
 function bTowerTex(){return bSRGB(bCv(256,512,(g,W,H)=>{g.fillStyle="#cfc8bb";g.fillRect(0,0,W,H);const cw=W/8,ch=H/24;for(let r=0;r<24;r++)for(let c=0;c<8;c++){const v=bRnd();g.fillStyle=v<.18?"#e9dcae":v<.6?"#4b5864":"#5e6c78";g.fillRect(c*cw+4,r*ch+5,cw-8,ch-9);}}));}
 /* ---------- материалы: проекция текстуры по координатам корпуса (одинаковая для целой стены и её обломков) ---------- */
 function bTri(mat,su,sv,key,opt){opt=opt||{};mat.onBeforeCompile=sh=>{sh.uniforms.uTS={value:new THREE.Vector2(1/su,1/sv)};sh.uniforms.uCeil={value:new THREE.Color(opt.ceil||0xffffff)};
-    sh.vertexShader="uniform vec2 uTS;\nvarying vec3 vBN;\n"+sh.vertexShader.replace("#include <uv_vertex>",`#ifdef USE_UV
+    sh.vertexShader="uniform vec2 uTS;\nvarying vec3 vBN;\n"+sh.vertexShader.replace("#include <uv_vertex>",`#include <uv_vertex>\n#if defined(USE_MAP) || defined(USE_NORMALMAP)
   #ifdef USE_INSTANCING
   vec3 bP=(instanceMatrix*vec4(position,1.)).xyz;vec3 bN=normalize(mat3(instanceMatrix)*normal);
   #else
   vec3 bP=position;vec3 bN=normal;
   #endif
-  vec3 aN=abs(bN);vUv=(aN.y>max(aN.x,aN.z)?bP.xz:(aN.x>aN.z?bP.zy:bP.xy))*uTS;vBN=bN;
+  vec3 aN=abs(bN);vec2 bTriUv=(aN.y>max(aN.x,aN.z)?bP.xz:(aN.x>aN.z?bP.zy:bP.xy))*uTS;
+  #ifdef USE_MAP
+  vMapUv=bTriUv;
+  #endif
+  #ifdef USE_NORMALMAP
+  vNormalMapUv=bTriUv;
+  #endif
+  vBN=bN;
 #endif`);
     sh.fragmentShader="uniform vec3 uCeil;\nvarying vec3 vBN;\n"+sh.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
 ${opt.ceil?"if(vBN.y<-.5)diffuseColor.rgb=uCeil;":""}`);};
@@ -8910,7 +8962,7 @@ function bMats(){const C={},sm=(c,o)=>new THREE.MeshStandardMaterial(Object.assi
 /* лист пальмы: центральная жилка и перистые доли, фон прозрачный */
 function bPalmTex(){const c=document.createElement("canvas");c.width=64;c.height=256;const g=c.getContext("2d");g.clearRect(0,0,64,256);
   for(let y=6;y<250;y+=4){const k=1-Math.abs(y-120)/140,len=Math.max(6,27*k);for(const sd of[-1,1]){g.strokeStyle=`hsl(${95+Math.random()*25},${40+Math.random()*15}%,${20+Math.random()*14}%)`;g.lineWidth=2.4;g.beginPath();g.moveTo(32,y);g.quadraticCurveTo(32+sd*len*.6,y-4,32+sd*len,y-10-len*.25);g.stroke();}}
-  g.strokeStyle="#5a6b30";g.lineWidth=2.5;g.beginPath();g.moveTo(32,0);g.lineTo(32,256);g.stroke();const t=new THREE.CanvasTexture(c);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;return t;}
+  g.strokeStyle="#5a6b30";g.lineWidth=2.5;g.beginPath();g.moveTo(32,0);g.lineTo(32,256);g.stroke();const t=new THREE.CanvasTexture(c);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;}
 /* дымовая труба ТЭЦ: верхняя половина — красно-белые полосы */
 function bChimTex(){return bSRGB(bCv(8,256,(g,W,H)=>{g.fillStyle="#a9a59c";g.fillRect(0,0,W,H);for(let i=0;i<8;i++){g.fillStyle=i%2?"#e9e6df":"#b2342a";g.fillRect(0,i*H/16,W,H/16);}}));}
 /* пробоина: тёмная середина, рваный край, трещины и отбитый край кладки */
@@ -8965,7 +9017,7 @@ function bBuild(){bStatic();const C=BLC,g=new THREE.Group();g.name="bld";
   bPool("light",plane.clone().rotateX(Math.PI/2),M.light,q?3000:4900,{recv:false});bPool("acm",box,M.acm,380,{cast:true});bPool("cAcm",box,M.acm,1300,{cast:true});
   bPool("deb",bChunkGeo(1),M.deb,1000,{cast:true});bPool("shard",bShardGeo(),M.shard,600,{recv:false});
   bPool("rub",bChunkGeo(2),M.deb,1800,{cast:true});bPool("dec",plane,M.dec,520,{recv:false,order:1});
-  {const sg=new THREE.PlaneGeometry(1,1);sg.setAttribute("aUvOff",new THREE.InstancedBufferAttribute(new Float32Array(40*2),2));M.sign.onBeforeCompile=sh=>{sh.vertexShader="attribute vec2 aUvOff;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_UV\nvUv=vec2(uv.x,uv.y*.125)+aUvOff;\n#endif");};M.sign.customProgramCacheKey=()=>"bsign";
+  {const sg=new THREE.PlaneGeometry(1,1);sg.setAttribute("aUvOff",new THREE.InstancedBufferAttribute(new Float32Array(40*2),2));M.sign.onBeforeCompile=sh=>{sh.vertexShader="attribute vec2 aUvOff;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv=vec2(uv.x,uv.y*.125)+aUvOff;\n#endif");};M.sign.customProgramCacheKey=()=>"bsign";
     const P=bPool("sign",sg,M.sign,40,{recv:false,col:false});P.uv=sg.attributes.aUvOff;}
   bFacade("S");bFacade("N");bFacade("W");bFacade("E");try{v44Steps();}catch(e){console.error("v44 steps",e);}bFrameSlabs();bInterior();bAtria();bRotunda();bRoofDecor();bHall();bOutside();
   BLD.colsAll=BLD.E.filter(e=>e.k==="c");bFlush();
@@ -10985,7 +11037,7 @@ function anxBillboard(){const g=new THREE.Group();g.userData.decor=true;g.positi
   add(new THREE.BoxGeometry(FW+.4,.06,.9),st,0,4.05,.55);for(let x=-FW/2;x<=FW/2+.01;x+=FW/6)add(new THREE.BoxGeometry(.03,1,.03),st,x,4.55,.97);add(new THREE.BoxGeometry(FW+.06,.04,.04),st,0,5.04,.97);
   for(const sx of[-FW/4,FW/4])[-1,1].forEach(sz=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,.5,8),st);l.position.set(sx,TOP+.4,sz*.5);l.rotation.x=sz*.6;g.add(l);const h=new THREE.Mesh(new THREE.BoxGeometry(.3,.12,.18),new THREE.MeshBasicMaterial({color:0xfff6dc}));h.position.set(sx,TOP+.65,sz*.7);g.add(h);});
   const CW=1536,CH=2048,cv=document.createElement("canvas");cv.width=CW;cv.height=CH;const c=cv.getContext("2d");c.fillStyle="#ffffff";c.fillRect(0,0,CW,CH);
-  const tex=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding!==undefined)tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;
+  const tex=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   const face=new THREE.MeshStandardMaterial({map:tex,roughness:.55,metalness:0,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.18});
   [1,-1].forEach(sd=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(FW,FH),face);m.position.set(0,CY,sd*.26);if(sd<0)m.rotation.y=Math.PI;m.raycast=()=>{};g.add(m);});}
 function anxTick(){if(!BLD)return;
@@ -11014,20 +11066,20 @@ function v43PlainCanvas(W,H,col){const c=document.createElement("canvas");c.widt
   g.strokeStyle="rgba(0,0,0,.18)";g.lineWidth=Math.max(2,H/40);g.strokeRect(g.lineWidth/2,g.lineWidth/2,W-g.lineWidth,H-g.lineWidth);return c;}
 function vcFlagCanvas(col){return v43PlainCanvas(512,320,col||"#f4f4f2");}
 function vcPatchCanvas(col){return v43PlainCanvas(256,256,col||"#2456b8");}
-function pplTex(){if(PPL.tex)return PPL.tex;const cv0=vcPatchCanvas("#2456b8");const t=new THREE.CanvasTexture(cv0);(cv0.texs=cv0.texs||[]).push(t);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PPL.tex=t;return t;}
+function pplTex(){if(PPL.tex)return PPL.tex;const cv0=vcPatchCanvas("#2456b8");const t=new THREE.CanvasTexture(cv0);(cv0.texs=cv0.texs||[]).push(t);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;PPL.tex=t;return t;}
 function v43CamoCanvas(){const c=document.createElement("canvas");c.width=512;c.height=320;const g=c.getContext("2d");g.fillStyle="#6b6a45";g.fillRect(0,0,512,320);
   let sd=12345;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};const cols=["#3f4a2a","#8a8458","#4a3a26","#2c3322","#7a7448"];
   cols.forEach((col,ci)=>{g.fillStyle=col;for(let i=0;i<26;i++){const x=rnd()*512,y=rnd()*320,r=18+rnd()*34;g.beginPath();for(let a=0;a<12;a++){const t=a/12*6.283,rr=r*(.65+rnd()*.5);const px=x+Math.cos(t)*rr*1.3,py=y+Math.sin(t)*rr*.8;a?g.lineTo(px,py):g.moveTo(px,py);}g.closePath();g.fill();}});
   return c;}
-function pplFlagTex(){if(PPL.ft)return PPL.ft;const cv1=v43CamoCanvas();const t=new THREE.CanvasTexture(cv1);(cv1.texs=cv1.texs||[]).push(t);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PPL.ft=t;return t;}
+function pplFlagTex(){if(PPL.ft)return PPL.ft;const cv1=v43CamoCanvas();const t=new THREE.CanvasTexture(cv1);(cv1.texs=cv1.texs||[]).push(t);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;PPL.ft=t;return t;}
 /* ветровые флаги (однотонные белые) на флагштоках у фасадов: полотнище 1,8 × 1,125 м колышется по ветру */
 const VCF=[];
 function vcFlags(){if(!BLD)return;const g=new THREE.Group();g.userData.decor=true;BLD.g.add(g);
-  const pm=new THREE.MeshStandardMaterial({color:0xd8dbde,roughness:.3,metalness:.85}),fm=new THREE.MeshStandardMaterial({map:(()=>{const t=new THREE.CanvasTexture(vcFlagCanvas("#f4f4f2"));if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;return t;})(),side:THREE.DoubleSide,roughness:.9});
+  const pm=new THREE.MeshStandardMaterial({color:0xd8dbde,roughness:.3,metalness:.85}),fm=new THREE.MeshStandardMaterial({map:(()=>{const t=new THREE.CanvasTexture(vcFlagCanvas("#f4f4f2"));if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;})(),side:THREE.DoubleSide,roughness:.9});
   const pg=new THREE.CylinderGeometry(.045,.06,8,10),bg=new THREE.CylinderGeometry(.18,.22,.2,12),kg=new THREE.SphereGeometry(.08,10,8);
   [[68,-3],[72,-3],[76,-3],[184,-31.6],[189,-31.6]].forEach(([x,z],i)=>{const q=new THREE.Group();q.position.set(x,0,z);g.add(q);
     const add=(geo,m,y)=>{const o=new THREE.Mesh(geo,m);o.position.y=y;o.castShadow=true;o.raycast=()=>{};q.add(o);return o;};add(bg,pm,.1);add(pg,pm,4);add(kg,pm,8.05);
-    const geo=new THREE.PlaneGeometry(1.8,1.125,16,1);geo.translate(.9,0,0);const FC=["#f4f4f2","#c62828","#2456b8","#1c1c1c","#f4f4f2"][i];const fmi=fm.clone();fmi.map=(()=>{const t=new THREE.CanvasTexture(vcFlagCanvas(FC));if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;return t;})();/* v43: однотонные флаги белый/красный/синий/чёрный, без надписей */const f=new THREE.Mesh(geo,fmi);f.position.set(.05,7.35,0);f.rotation.y=Math.PI/2;f.castShadow=true;f.raycast=()=>{};q.add(f);
+    const geo=new THREE.PlaneGeometry(1.8,1.125,16,1);geo.translate(.9,0,0);const FC=["#f4f4f2","#c62828","#2456b8","#1c1c1c","#f4f4f2"][i];const fmi=fm.clone();fmi.map=(()=>{const t=new THREE.CanvasTexture(vcFlagCanvas(FC));if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;})();/* v43: однотонные флаги белый/красный/синий/чёрный, без надписей */const f=new THREE.Mesh(geo,fmi);f.position.set(.05,7.35,0);f.rotation.y=Math.PI/2;f.castShadow=true;f.raycast=()=>{};q.add(f);
     VCF.push({f,b:Float32Array.from(geo.attributes.position.array),ph:i*1.3});});}
 function vcFlagTick(){if(!VCF.length)return;const t=performance.now()/1000,w=+(($("wind")||{}).value)||3;
   VCF.forEach(F=>{const a=F.f.geometry.attributes.position,b=F.b;for(let i=0;i<a.count;i++){const x=b[i*3];a.setZ(i,Math.sin(x*3.2-t*(3+Math.abs(w)*.25)+F.ph)*.12*x);}a.needsUpdate=true;});}
@@ -11665,7 +11717,7 @@ const PHT_SRC={"gA": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAY
 const PHT={};
 function phtTex(k,rep,srgb){const id=k+"_"+rep;if(PHT[id])return PHT[id];if(!PHT_SRC[k]||typeof Image==="undefined"||!THREE.Texture)return null;
   const im=new Image(),t=new THREE.Texture(im);im.onload=()=>{t.needsUpdate=true;};im.src=PHT_SRC[k];
-  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);if(srgb&&THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);if(srgb&&THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
   try{const ma=renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():4;t.anisotropy=Math.min(8,ma);}catch(e){}PHT[id]=t;return t;}
 function phtSet(m,kind,col){if(!m||!m.isMeshStandardMaterial)return m;const R={paint:["gD","gN","gR",.32],green:["gA","gN","gR",.32],rub:["rA","rN",null,.9],plate:["pA","pN",null,.8],tarp:["fA","fN",null,.6]}[kind];if(!R)return m;
   const a=phtTex(R[0],R[3],true);if(!a)return m;m.map=a;m.normalMap=phtTex(R[1],R[3],false);if(R[2])m.roughnessMap=phtTex(R[2],R[3],false);
@@ -11740,70 +11792,171 @@ const MDL_ON={tank:mdlOn(g=>mdlOrig(g)==="ru"?mdlT72(g):mdlTank(g)),ifv:mdlOn(md
 gatherFar();buildGunList();setGun(0);setLayers(DEF_LAYERS);
 if(typeof window!=="undefined"&&!window.__noBld)setTimeout(()=>{try{if($("tmode")&&!S.bld){$("tmode").value="bld";$("tmode").onchange();}}catch(e){console.error(e);}},0);updBal();updTally();applyRange();resize();setView(0);requestAnimationFrame(tick);
 
-/* ===== v43: общий вид — контактное затенение (SSAO-lite по глубине сцены), более контрастный свет (солнце сильнее, небо-заполнение слабее),
-   мягкие тени с подобранным смещением, атмосферная дымка цвета горизонта, киношная цветокоррекция. Переключатель качества «Графика: высокая/обычная». ===== */
-var V43R={ssao:false,on:true,dt:null,mat:null,quad:null,sc:null,cam:null,er:0,shadow0:null};
-function v43Init(){try{
-  if(!renderer.capabilities.isWebGL2||!THREE.DepthTexture)return;
-  const sz=new THREE.Vector2();renderer.getDrawingBufferSize(sz);
-  const dep=new THREE.DepthTexture(sz.x,sz.y);dep.type=THREE.UnsignedIntType;
-  V43R.dt=new THREE.WebGLRenderTarget(sz.x,sz.y,{depthTexture:dep,depthBuffer:true,stencilBuffer:false});
-  const V="varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}";
-  V43R.mat=new THREE.ShaderMaterial({uniforms:{t:{value:null},d:{value:dep},px:{value:new THREE.Vector2(1/sz.x,1/sz.y)},near:{value:camera.near},far:{value:camera.far},rad:{value:.7},k:{value:.85}},
-   vertexShader:V,depthTest:false,depthWrite:false,fragmentShader:`uniform sampler2D t,d;uniform vec2 px;uniform float near,far,rad,k;varying vec2 vUv;
-    float lz(vec2 u){float z=texture2D(d,u).x*2.-1.;return 2.*near*far/(far+near-z*(far-near));}
-    float hsh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-    void main(){vec3 c=texture2D(t,vUv).rgb;float z=lz(vUv);
-     if(z>far*.6){gl_FragColor=vec4(c,1.);return;}
-     float z1=lz(vUv+vec2(px.x,0.)),z2=lz(vUv+vec2(0.,px.y));
-     vec3 n=normalize(cross(vec3(px.x*z,0.,z1-z),vec3(0.,px.y*z,z2-z)));
-     float r=rad/z*300.;r=clamp(r,2.,48.);float occ=0.;float a0=hsh(vUv*917.)*6.2831;
-     for(int i=0;i<12;i++){float a=a0+float(i)*2.39996;float rr=r*(.25+.75*float(i)/11.);vec2 o=vec2(cos(a),sin(a))*rr*px;
-       float zs=lz(vUv+o);float dz=z-zs;float w=smoothstep(0.,.04*z*.1+.02,dz)*(1.-smoothstep(.6,2.2,dz));occ+=w;}
-     occ/=12.;float ao=max(.55,1.-k*occ);ao=mix(ao,1.,smoothstep(far*.25,far*.6,z));
-     gl_FragColor=vec4(c*ao,1.);}`});
-  V43R.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);V43R.sc=new THREE.Scene();V43R.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),V43R.mat);V43R.quad.frustumCulled=false;V43R.sc.add(V43R.quad);
-}catch(e){V43R.dt=null;console.warn("v43 ssao",e);}}
-function v43Depth(){const R=V43R;if(!R.dt||!R.ssao)return;const P=POST;const bg=scene.background;const ov=scene.overrideMaterial;
-  try{scene.overrideMaterial=V43R.dm||(V43R.dm=new THREE.MeshDepthMaterial());renderer.setRenderTarget(R.dt);renderer.clear();renderer.render(scene,camera);}
-  finally{scene.overrideMaterial=ov;}}
-if(typeof renderFrame==="function"){const _v43RF=renderFrame;renderFrame=function(){const P=POST;
-  if(!V43R.on||!P||!P.on||!V43R.dt)return _v43RF();
-  if(P.tm==null&&renderer.toneMapping!==THREE.NoToneMapping){P.tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;}
-  try{v43Depth();
-    renderer.setRenderTarget(P.rt);renderer.render(scene,camera);
-    /* AO: цвет из P.rt + глубина → P.rt нельзя читать и писать одновременно; используем V43R.ao */
-    if(!V43R.ao||V43R.ao.width!==P.rt.width||V43R.ao.height!==P.rt.height){if(V43R.ao)V43R.ao.dispose();V43R.ao=new THREE.WebGLRenderTarget(P.rt.width,P.rt.height,{type:P.rt.texture.type,depthBuffer:false});}
-    V43R.mat.uniforms.t.value=P.rt.texture;V43R.mat.uniforms.near.value=camera.near;V43R.mat.uniforms.far.value=camera.far;
-    V43R.quad.material=V43R.mat;renderer.setRenderTarget(V43R.ao);renderer.render(V43R.sc,V43R.cam);
-    const src=V43R.ssao?V43R.ao:P.rt;/* v43: SSAO выключен по умолчанию (на части GPU дорога становилась чёрной) */
-    postPass(P.bright,src,P.a);const bl=(s0,dst,w,h,kk)=>{P.blur.uniforms.d.value.set(kk/w,0);postPass(P.blur,s0,dst===P.a?P.b:P.b2);P.blur.uniforms.d.value.set(0,kk/h);postPass(P.blur,dst===P.a?P.b:P.b2,dst);};
-    bl(P.a,P.a,P.a.width,P.a.height,1);bl(P.a,P.a,P.a.width,P.a.height,2);
-    postPass(P.blur,P.a,P.a2);bl(P.a2,P.a2,P.a2.width,P.a2.height,1.5);bl(P.a2,P.a2,P.a2.width,P.a2.height,3);
-    if(P.ae&&P.l1){const L=P.lum.uniforms;L.first.value=1;L.st.value.set(1/256,1/256);postPass(P.lum,src,P.l64);L.first.value=0;L.st.value.set(1/64,1/64);postPass(P.lum,P.l64,P.l16);
-      L.st.value.set(1/16,1/16);postPass(P.lum,P.l16,P.l4);L.st.value.set(1/4,1/4);postPass(P.lum,P.l4,P.l1);
-      const now=performance.now(),sa=P.adI?P.ad1:P.ad0,da=P.adI?P.ad0:P.ad1;P.adI=!P.adI;const A=P.adapt.uniforms;A.cur.value=P.l1.texture;A.prev.value=sa.texture;A.dt.value=Math.min(.1,P.lt?(now-P.lt)/1000:.016);A.init.value=P.adInit?1:0;P.lt=now;P.adInit=true;postPass(P.adapt,null,da);P.comp.uniforms.al.value=da.texture;P.comp.uniforms.aeOn.value=S.aeOff?0:1;P.comp.uniforms.aeMax.value=S.night?1.6:2.8;}
-    P.comp.uniforms.b1.value=P.a.texture;P.comp.uniforms.b2.value=P.a2.texture;P.comp.uniforms.ex.value=renderer.toneMappingExposure;P.comp.uniforms.gr.value=(performance.now()%1000)/1000;
-    POST.quad.material=P.comp;P.comp.uniforms.t.value=src.texture;renderer.setRenderTarget(null);renderer.render(POST.sc,POST.cam);}
-  catch(e){if(!V43R.er){V43R.er=1;console.error("v43",e);}V43R.on=false;renderer.setRenderTarget(null);_v43RF();}};}
-if(typeof postResize==="function"){const _v43PR=postResize;postResize=function(){_v43PR();try{if(V43R.dt){const sz=new THREE.Vector2();renderer.getDrawingBufferSize(sz);V43R.dt.setSize(sz.x,sz.y);V43R.mat.uniforms.px.value.set(1/sz.x,1/sz.y);}}catch(e){}};}
-/* свет: контрастнее — солнце сильнее, полусферная подсветка слабее; тени мягче */
-function v43Light(){try{if(!V43R.on)return;if(S.night)return;sun.intensity*=1.18;hemi.intensity*=.72;
-  if(sun.shadow){sun.shadow.radius=2.5;if("normalBias" in sun.shadow)sun.shadow.normalBias=Math.max(sun.shadow.normalBias||0,.02);}}catch(e){}}
-if(typeof LIT!=="undefined"&&LIT&&LIT.setTimeOfDay){const _v43T=LIT.setTimeOfDay;LIT.setTimeOfDay=function(t){_v43T(t);v43Light();};try{LIT.setTimeOfDay(.5);}catch(e){}}
-/* атмосферная дымка: дальше и цветом горизонта */
-try{if(scene.fog&&scene.fog.isFog){scene.fog.near=Math.max(scene.fog.near,110);scene.fog.far=Math.max(scene.fog.far,620);}}catch(e){}
-function v43Quality(q){V43R.on=q==="high";V43.q=q;try{localStorage.setItem("rl_gfx",q);}catch(e){}
-  const b=document.getElementById("v43Q");if(b)b.textContent=q==="high"?"Графика: высокая":"Графика: обычная";
-  if(POST&&POST.comp&&POST.comp.uniforms.uV43)POST.comp.uniforms.uV43.value=q==="high"?1:0;
-  try{renderer.setPixelRatio(q==="high"?Math.min(2,devicePixelRatio):Math.min(1.25,devicePixelRatio));postResize();}catch(e){}
-  try{if(LIT&&LIT.setTimeOfDay)LIT.setTimeOfDay(S.night?0:.5);}catch(e){}}
-function v43Btn(){if(document.getElementById("v43Q"))return;const b=document.createElement("button");b.id="v43Q";b.type="button";
-  b.style.cssText="position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);z-index:30;font:600 11px var(--ui,ui-monospace,monospace);color:#e8e4d8;background:rgba(14,16,14,.7);border:1px solid rgba(255,190,60,.45);border-radius:6px;padding:5px 8px;cursor:pointer";
-  b.onclick=()=>v43Quality(V43R.on?"normal":"high");document.body.appendChild(b);
-  let q="high";try{q=localStorage.getItem("rl_gfx")||(MOBILE&&(navigator.hardwareConcurrency||4)<=4?"normal":"high");}catch(e){}
-  v43Quality(q);}
-try{v43Init();v43Btn();}catch(e){console.warn("v43",e);}
+/* ===== v45: Three.js r170 EffectComposer (Bloom + SAO + SMAA + OutputPass ACESFilmic) + 4 уровня графики (low / medium / high / ultra) ===== */
+var GFX_PRESETS={
+  low:   {label:"Низкое",  dpr:()=>Math.min(1,devicePixelRatio),   shMap:512,  shType:THREE.PCFShadowMap,     shRad:1,   post:false, bloom:false, sao:false, smaa:false, samples:0, far:800,  fogN:80,  fogF:400,  aniso:2,  env:0.65, lod:0},
+  medium:{label:"Среднее", dpr:()=>Math.min(1.5,devicePixelRatio), shMap:1024, shType:THREE.PCFShadowMap,     shRad:1.5, post:true,  bloom:true,  sao:false, smaa:false, samples:2, far:1300, fogN:105, fogF:560,  aniso:4,  env:0.85, lod:1},
+  high:  {label:"Высокое", dpr:()=>Math.min(2,devicePixelRatio),   shMap:2048, shType:THREE.PCFSoftShadowMap, shRad:2.5, post:true,  bloom:true,  sao:false, smaa:true,  samples:4, far:2000, fogN:130, fogF:760,  aniso:8,  env:1.0,  lod:2},
+  ultra: {label:"Ультра",  dpr:()=>devicePixelRatio,               shMap:4096, shType:THREE.PCFSoftShadowMap, shRad:3.5, post:true,  bloom:true,  sao:true,  smaa:true,  samples:4, far:3500, fogN:180, fogF:1200, aniso:16, env:1.15, lod:3}
+};
+var V45G={q:"high",lod:2,comp:null,rp:null,sao:null,bloom:null,smaa:null,out:null,rt:null,er:0};
+var V43R={on:true};
+
+function v45BuildComposer(preset){
+  try{
+    if(V45G.comp){try{V45G.comp.dispose();}catch(e){}try{if(V45G.rt)V45G.rt.dispose();}catch(e){}V45G.comp=null;V45G.rt=null;}
+    if(!preset.post||!THREE.EffectComposer||!THREE.RenderPass||!THREE.OutputPass)return;
+    const sz=new THREE.Vector2();renderer.getDrawingBufferSize(sz);
+    const w=Math.max(4,sz.x),h=Math.max(4,sz.y);
+    const hf=renderer.extensions&&renderer.extensions.get("EXT_color_buffer_float")?THREE.HalfFloatType:THREE.UnsignedByteType;
+    const rt=new THREE.WebGLRenderTarget(w,h,{type:hf,samples:preset.samples||0});
+    const comp=new THREE.EffectComposer(renderer,rt);
+    comp.setPixelRatio(renderer.getPixelRatio());
+    comp.setSize(app.clientWidth||window.innerWidth,app.clientHeight||window.innerHeight);
+    const rp=new THREE.RenderPass(scene,camera);
+    comp.addPass(rp);
+    let sao=null;
+    if(preset.sao&&THREE.SAOPass){
+      try{
+        sao=new THREE.SAOPass(scene,camera);
+        sao.params.saoBias=0.5;
+        sao.params.saoIntensity=0.014;
+        sao.params.saoScale=45;
+        sao.params.saoKernelRadius=28;
+        sao.params.saoMinResolution=0;
+        sao.params.saoBlur=true;
+        sao.params.saoBlurRadius=6;
+        sao.params.saoBlurStdDev=3;
+        sao.params.saoBlurDepthCutoff=0.015;
+        comp.addPass(sao);
+      }catch(e){console.warn("v45 sao",e);sao=null;}
+    }
+    let bloom=null;
+    if(preset.bloom&&THREE.UnrealBloomPass){
+      const bStr=preset.lod>=3?0.26:(preset.lod>=2?0.22:0.16);
+      const bRad=preset.lod>=3?0.48:0.38;
+      const bThr=preset.lod>=3?0.98:1.08;
+      bloom=new THREE.UnrealBloomPass(new THREE.Vector2(w,h),bStr,bRad,bThr);
+      comp.addPass(bloom);
+    }
+    const out=new THREE.OutputPass();
+    comp.addPass(out);
+    let smaa=null;
+    if(preset.smaa&&THREE.SMAAPass){
+      smaa=new THREE.SMAAPass(w,h);
+      comp.addPass(smaa);
+    }
+    V45G.comp=comp;V45G.rt=rt;V45G.rp=rp;V45G.sao=sao;V45G.bloom=bloom;V45G.smaa=smaa;V45G.out=out;
+  }catch(e){console.warn("v45 composer",e);V45G.comp=null;}
+}
+
+if(typeof renderFrame==="function"){
+  renderFrame=function(){
+    if(V45G.comp&&(!POST||POST.on!==false)){
+      try{
+        if(POST&&POST.tm!=null){renderer.toneMapping=POST.tm;POST.tm=null;}
+        V45G.comp.render();
+        return;
+      }catch(e){
+        if(!V45G.er){V45G.er=1;console.error("v45 render",e);}
+        V45G.comp=null;
+      }
+    }
+    if(POST&&POST.tm!=null){renderer.toneMapping=POST.tm;POST.tm=null;}
+    renderer.setRenderTarget(null);
+    renderer.render(scene,camera);
+  };
+}
+if(typeof postResize==="function"){
+  const _v45PR=postResize;
+  postResize=function(){
+    try{_v45PR();}catch(e){}
+    try{
+      if(V45G.comp){
+        const w=app.clientWidth||window.innerWidth,h=app.clientHeight||window.innerHeight;
+        V45G.comp.setPixelRatio(renderer.getPixelRatio());
+        V45G.comp.setSize(w,h);
+      }
+    }catch(e){}
+  };
+}
+
+function v45LightTune(){
+  try{
+    if(S.night)return;
+    const p=GFX_PRESETS[V45G.q]||GFX_PRESETS.high;
+    if(sun.shadow){
+      sun.shadow.radius=p.shRad;
+      if("normalBias" in sun.shadow)sun.shadow.normalBias=Math.max(sun.shadow.normalBias||0,.025);
+    }
+    if("environmentIntensity" in scene)scene.environmentIntensity=p.env;
+  }catch(e){}
+}
+if(typeof LIT!=="undefined"&&LIT&&LIT.setTimeOfDay){
+  const _v45T=LIT.setTimeOfDay;
+  LIT.setTimeOfDay=function(t){_v45T(t);v45LightTune();};
+  try{LIT.setTimeOfDay(.5);}catch(e){}
+}
+
+function applyGfxQuality(q){
+  if(q==="normal")q="medium";
+  if(!GFX_PRESETS[q])q=MOBILE?"low":"high";
+  const p=GFX_PRESETS[q];
+  V45G.q=q;V45G.lod=p.lod;V43.q=q;V43R.on=p.post;
+  try{localStorage.setItem("rl_gfx",q);}catch(e){}
+  try{
+    renderer.setPixelRatio(p.dpr());
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure=S.night?0.95:1.05;
+    if(p.shType!==undefined&&renderer.shadowMap.type!==p.shType){
+      renderer.shadowMap.type=p.shType;
+      scene.traverse(o=>{if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m.needsUpdate=true;});}});
+    }
+    if(sun&&sun.shadow){
+      const maxSz=(renderer.capabilities&&renderer.capabilities.maxTextureSize)||2048;
+      const sm=Math.min(p.shMap,maxSz);
+      if(sun.shadow.mapSize.x!==sm||sun.shadow.mapSize.y!==sm){
+        sun.shadow.mapSize.set(sm,sm);
+        if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+      }
+      sun.shadow.radius=p.shRad;
+    }
+    camera.far=p.far;camera.updateProjectionMatrix();
+    if(scene.fog&&scene.fog.isFog){scene.fog.near=p.fogN;scene.fog.far=p.fogF;}
+    if("environmentIntensity" in scene)scene.environmentIntensity=p.env;
+    const maxA=(renderer.capabilities&&renderer.capabilities.getMaxAnisotropy)?renderer.capabilities.getMaxAnisotropy():4;
+    const an=Math.min(p.aniso,maxA);
+    Object.values(TX).forEach(t=>{if(t&&t.isTexture){t.anisotropy=an;t.needsUpdate=true;}});
+    if(POST){POST.on=p.post;}
+    const ppEl=$("pp");if(ppEl)ppEl.checked=p.post;
+    v45BuildComposer(p);
+    const sel=$("gfxQ");if(sel)sel.value=q;
+    const btn=$("v43Q");if(btn)btn.textContent="Графика: "+p.label;
+    if(typeof resize==="function")resize();
+    v45LightTune();
+  }catch(e){console.warn("v45 gfx",e);}
+}
+function v43Quality(q){applyGfxQuality(q);}
+
+function v45GfxUI(){
+  const sel=$("gfxQ");
+  if(sel&&!sel._v45){sel._v45=1;sel.onchange=()=>applyGfxQuality(sel.value);}
+  const ppEl=$("pp");
+  if(ppEl&&!ppEl._v45){ppEl._v45=1;ppEl.onchange=()=>{if(POST)POST.on=ppEl.checked;S.postForced=true;if(ppEl.checked&&!V45G.comp)v45BuildComposer(GFX_PRESETS[V45G.q]);};}
+  if(!document.getElementById("v43Q")){
+    const b=document.createElement("button");b.id="v43Q";b.type="button";
+    b.style.cssText="position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);z-index:30;font:600 11px var(--ui,ui-monospace,monospace);color:#e8e4d8;background:rgba(14,16,14,.72);border:1px solid rgba(255,190,60,.45);border-radius:6px;padding:5px 8px;cursor:pointer";
+    const order=["low","medium","high","ultra"];
+    b.onclick=()=>{const i=order.indexOf(V45G.q);applyGfxQuality(order[(i+1)%order.length]);};
+    document.body.appendChild(b);
+  }
+  let q=null;
+  try{q=localStorage.getItem("rl_gfx");}catch(e){}
+  if(q==="normal")q="medium";
+  if(!q||!GFX_PRESETS[q])q=MOBILE?"low":"high";
+  applyGfxQuality(q);
+}
+try{v45GfxUI();}catch(e){console.warn("v45 ui",e);}
 
 /* ===== v43: вместо прежнего облика — обычный человек в повседневной одежде (джинсы, нейтральная куртка, обычные волосы).
    Старая модель остаётся в коде: флаг V43_OLD_LOOK=true возвращает её. Скелет, анимации, оружие, посадка — те же. ===== */
@@ -11895,9 +12048,12 @@ var L={rha:["textures/armor/rha_a.webp","textures/armor/rha.jpg"],cast:["texture
   rha_n:["textures/armor/rha_a_n.webp","textures/armor/rha_normal.jpg"],cast_n:["textures/armor/cast_a_n.webp","textures/armor/cast_normal.jpg"],cer_n:["textures/armor/cer_a_n.webp","textures/armor/cer_normal.jpg"],comp_n:["textures/armor/comp_a_n.webp","textures/armor/comp_normal.jpg"],
   brick:"textures/env/brick.jpg"};
   var keys=Object.keys(L),n=0,done=false;
-  function go(){if(done)return;done=true;var m=document.getElementById("loadMsg");if(m)m.remove();
-    if(typeof THREE==="undefined"){document.body.insertAdjacentHTML("beforeend",'<div style="position:fixed;inset:0;display:grid;place-items:center;color:#eee;font:16px system-ui;background:#111">Не удалось загрузить 3D-движок. Проверьте соединение.</div>');return;}
+  var imgsReady=false,domReady=document.readyState!=="loading";
+  function tryGo(){if(done||!imgsReady||!domReady)return;if(typeof THREE==="undefined"){window.__onThreeReady=tryGo;return;}
+    done=true;var m=document.getElementById("loadMsg");if(m)m.remove();
     var sc=document.createElement("script");sc.textContent=document.getElementById("mainJS").textContent;document.body.appendChild(sc);}
+  function go(){imgsReady=true;tryGo();}
+  if(!domReady)document.addEventListener("DOMContentLoaded",function(){domReady=true;tryGo();});
   keys.forEach(function(k){var u=L[k];if(typeof u==="string")u=[u];var i=0;(function t(){var im=new Image();im.onload=function(){AIIMG[k]=im;if(++n===keys.length)go();};im.onerror=function(){if(++i<u.length)t();else if(++n===keys.length)go();};im.src=u[i];})();});
   setTimeout(go,8000);})();
 

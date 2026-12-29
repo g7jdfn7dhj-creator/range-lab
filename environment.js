@@ -21,13 +21,13 @@
     const loader = new THREE.TextureLoader(), C = {};
     function tex(name, path, rep, srgb = true) { if (C[name]) return C[name]; let t;
       if (IM[name]) { t = new THREE.Texture(IM[name]); t.needsUpdate = true; } else t = loader.load(base + path);
-      if (srgb && THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
+      if (srgb && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
       if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); } t.anisotropy = 8; return (C[name] = t); }
     /* текстура-замена: сначала плейсхолдер (не чёрный), затем новая картинка; при ошибке — старая */
     function texA(name, newPath, oldName, oldPath, srgb = true, ph = "#9a9078") {
       if (C[name]) return C[name];
       const cv = document.createElement("canvas"); cv.width = cv.height = 2; const g = cv.getContext("2d"); if (g) { g.fillStyle = ph; g.fillRect(0, 0, 2, 2); }
-      const t = new THREE.Texture(cv); t.needsUpdate = true; if (srgb && THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+      const t = new THREE.Texture(cv); t.needsUpdate = true; if (srgb && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
       const set = im => { t.image = im; t.needsUpdate = true; };
       const im = new Image(); im.onload = () => set(im);
       im.onerror = () => { const o = tex(oldName, oldPath, 0, srgb); if (o.image) set(o.image); else { const o2 = new Image(); o2.onload = () => set(o2); o2.src = base + oldPath; } };
@@ -62,7 +62,7 @@
     const vegMeshes = [];
     function cross(kind, A, B, count, minD, maxD) {
       /* pad — прозрачная кайма внизу картинки: геометрию опускаем на неё, чтобы ствол/куст касался земли */
-      const build = (im, w, hgt, pad) => { const t = new THREE.Texture(im); t.needsUpdate = true; if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+      const build = (im, w, hgt, pad) => { const t = new THREE.Texture(im); t.needsUpdate = true; if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
         const m = new THREE.MeshStandardMaterial({ map: t, alphaTest: .45, transparent: false, side: THREE.DoubleSide, roughness: 1 });
         const g = new THREE.PlaneGeometry(w, hgt); g.translate(0, hgt / 2 - pad * hgt, 0);
         const g2 = g.clone(); g2.rotateY(Math.PI / 2); // две скрещенные плоскости — объём с любого ракурса

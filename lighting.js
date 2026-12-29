@@ -21,15 +21,15 @@
       const az = (t - .25) * Math.PI * 2, day = Math.max(0, el), dusk = Math.max(0, 1 - Math.abs(el) * 4);
       sun.position.set(tgt.x - Math.cos(az) * 60, Math.max(4, el * 70), tgt.z - 30 + Math.sin(az) * 20);
       sun.target.position.copy(tgt);
-      sun.intensity = el > -.05 ? .08 + 1.05 * Math.pow(day, .6) : .03;   // ночью — «луна»
+      sun.intensity = el > -.05 ? .22 + 2.85 * Math.pow(day, .6) : .12;   // ночью — «луна» (r170 physical units)
       sun.color.copy(el > 0 ? lerpC(0xff9050, 0xfff2d8, Math.min(1, el * 3)) : new THREE.Color(0x8090c0));
-      hemi.intensity = .08 + .5 * day + .1 * dusk;
+      hemi.intensity = .18 + 1.05 * day + .22 * dusk;
       hemi.color.copy(lerpC(0x203050, 0xdfe8f0, day)).lerp(new THREE.Color(0xffb080), dusk * .4);
       hemi.groundColor.copy(lerpC(0x101010, 0x4a4630, day));
       if (r && r.toneMappingExposure !== undefined) r.toneMappingExposure = .85 + .3 * day;
     }
     function flash(pos, k = 8, col = 0xffa040, decay = 6) { const p = pool[pi++ % pool.length]; p.l.position.copy(pos); p.l.color.setHex(col); p.k = k; p.d = decay; }
-    function update(dt, cam) { pool.forEach(p => { p.k *= Math.exp(-p.d * dt); p.l.intensity = p.k > .05 ? p.k : 0; });
+    function update(dt, cam) { pool.forEach(p => { p.k *= Math.exp(-p.d * dt); p.l.intensity = p.k > .05 ? p.k * 6 : 0; });
       if (cam && sun.shadow && o.followCamera) { const c = sun.shadow.camera; sun.target.position.set(cam.position.x, 0, cam.position.z + 20); c.updateProjectionMatrix(); } }
     setTimeOfDay(o.time == null ? .5 : o.time);
     return { sun, hemi, setTimeOfDay, flash, update };
