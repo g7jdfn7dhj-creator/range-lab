@@ -1085,7 +1085,7 @@ const bagMat=M(0xffffff,{map:tex("bag",1)});
 {const bagGeo=new THREE.SphereGeometry(1,24,14);for(let r=0;r<4;r++)for(let c=-6;c<=6;c++){const s=new THREE.Mesh(bagGeo,bagMat);s.scale.set(.5,.24,.32);s.position.set(c*.95+(r%2)*.45,.22+r*.4,D+6);s.rotation.y=(Math.random()-.5)*.15;s.castShadow=s.receiveShadow=true;scene.add(s);}}
 /* флаг */
 box(.08,6,.08,M(0x777060),5,3,D+2);
-const flag=box(1.4,.8,.02,M(0xc8452a),5.7,5.5,D+2);
+const flag=box(1.4,.8,.02,M(0xf4f4f2),5.7,5.5,D+2);/* v43: белый флаг без надписей */
 
 /* рельсы подвижной мишени */
 {const railMat=M(0x55544c,{metalness:.6,roughness:.5});[-.55,.55].forEach(z=>box(32,.06,.08,railMat,0,.03,D+z));for(let x=-15.5;x<=15.5;x+=1.5)box(.18,.04,1.4,M(0x4a3c2a),x,.02,D);}
@@ -4325,9 +4325,9 @@ function heroModel(){const G=new THREE.Group();
   [1,-1].forEach(s=>{const ft=leg[s].ft;rigid(shoeG,shoeM,ft,-s*.016,0,0);for(let i=0;i<4;i++)rigid(new THREE.BoxGeometry(.04,.004,.007),new THREE.MeshStandardMaterial({color:0xcfd2d6,roughness:.6}),ft,0,.03-i*.007,.045+i*.022).rotation.x=-.45;});
   /* подпись */
   const c=document.createElement("canvas");c.width=256;c.height=64;const x=c.getContext("2d");x.font="600 34px 'UI Mono', monospace";x.textAlign="center";x.textBaseline="middle";
-  x.fillStyle="rgba(10,14,10,.62)";x.fillRect(18,8,220,48);x.strokeStyle="#ffffff";x.lineWidth=3;x.strokeRect(18,8,220,48);x.fillStyle="#ffffff";x.fillText("Персонаж",128,33);
+  x.fillStyle="rgba(10,14,10,.62)";x.fillRect(18,8,220,48);x.strokeStyle="#ffffff";x.lineWidth=3;x.strokeRect(18,8,220,48);x.fillStyle="#ffffff";/* v43: без надписи над персонажем */
   const tx=new THREE.CanvasTexture(c);if(THREE.sRGBEncoding!==undefined)tx.encoding=THREE.sRGBEncoding;
-  const lb=new THREE.Mesh(new THREE.PlaneGeometry(.48,.12),new THREE.MeshBasicMaterial({map:tx,depthTest:false,depthWrite:false,transparent:true,toneMapped:false}));lb.position.y=1.98;lb.renderOrder=5;lb.raycast=()=>{};G.add(lb);
+  const lb=new THREE.Mesh(new THREE.PlaneGeometry(.48,.12),new THREE.MeshBasicMaterial({map:tx,depthTest:false,depthWrite:false,transparent:true,toneMapped:false}));lb.position.y=1.98;lb.renderOrder=5;lb.visible=false;/* v43 */lb.raycast=()=>{};G.add(lb);
   G.userData={B:{hips,spine,chest,neck,head,hairM,hairL,coatL,coatR,coatB},arm,leg,lb,skel,sp:{hm:0,hmv:0,hl:0,hlv:0,cb:0,cl:0,cr:0}};return G;}
 
 /* высота земли: рельеф мира (с выравниванием площадки здания), сверху — полы, тротуары, ступени здания и стойка */
@@ -5249,7 +5249,7 @@ function visualFix(){try{
   if(typeof witness!=="undefined"&&!witness.userData.tx){witness.userData.tx=1;const cv=document.createElement("canvas");cv.width=512;cv.height=384;const c=cv.getContext("2d");if(c&&c.fillRect){
       c.fillStyle="#a8916a";c.fillRect(0,0,512,384);for(let i=0;i<180;i++){const y=Math.random()*384;c.strokeStyle=`rgba(${Math.random()<.5?"90,70,45":"190,165,120"},${.15+Math.random()*.2})`;c.lineWidth=.5+Math.random()*1.5;c.beginPath();c.moveTo(0,y);for(let x=0;x<=512;x+=32)c.lineTo(x,y+Math.sin(x*.02+i)*3);c.stroke();}
       c.strokeStyle="rgba(40,30,20,.35)";c.lineWidth=1;for(let x=0;x<=512;x+=512/28){c.beginPath();c.moveTo(x,0);c.lineTo(x,384);c.stroke();}for(let y=0;y<=384;y+=384/21){c.beginPath();c.moveTo(0,y);c.lineTo(512,y);c.stroke();}
-      c.strokeStyle="rgba(150,30,20,.6)";c.lineWidth=2;c.beginPath();c.moveTo(256,0);c.lineTo(256,384);c.moveTo(0,192);c.lineTo(512,192);c.stroke();c.fillStyle="rgba(40,28,18,.7)";c.font="bold 16px sans-serif";c.fillText("КОНТРОЛЬНЫЙ ЛИСТ · СЕТКА 10 СМ",12,24);
+      c.strokeStyle="rgba(150,30,20,.6)";c.lineWidth=2;c.beginPath();c.moveTo(256,0);c.lineTo(256,384);c.moveTo(0,192);c.lineTo(512,192);c.stroke();c.fillStyle="rgba(40,28,18,.7)";c.font="bold 16px sans-serif";/* v43: без надписи */
       const t=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;witness.material.map=t;witness.material.color.copy(linC(0xffffff));witness.material.needsUpdate=true;}}
   if(ENV&&ENV.root){const ctex=softCloudTex();
     ENV.root.traverse(o=>{
@@ -6357,7 +6357,7 @@ function vehBuild(){
       const g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(.45,"rgba(0,0,0,.6)");g.addColorStop(1,"rgba(0,0,0,0)");c.globalCompositeOperation="destination-out";c.fillStyle=g;c.fillRect(0,0,512,256);
       for(let i=0;i<60;i++){c.beginPath();c.arc(Math.random()*512,Math.random()*200,4+Math.random()*26,0,7);c.fillStyle="rgba(0,0,0,.5)";c.fill();}const t=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;return t;})();
     const sideT=patches.filter(p=>p.zone==="turS"),sideH=patches.filter(p=>p.zone==="hullS"&&p.n.y<.2);
-    if(nt){const pick=sd=>{const L=(v.cls==="apc"?sideH:sideT).filter(p=>p.n.x*sd>.7);return L.sort((a,b)=>Math.abs(b.n.x)-Math.abs(a.n.x))[0];};
+    if(false&&nt){const pick=sd=>{const L=(v.cls==="apc"?sideH:sideT).filter(p=>p.n.x*sd>.7);return L.sort((a,b)=>Math.abs(b.n.x)-Math.abs(a.n.x))[0];};
       [-1,1].forEach(sd=>{const p=pick(sd);if(!p)return;const w=Math.min(1.1,p.w*.9),m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.5),new THREE.MeshStandardMaterial({map:nt,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,roughness:.9}));
         m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(p.u.clone(),p.v.clone(),p.n.clone()));m.position.copy(p.c).addScaledVector(p.n,(p.out||0)+.012);(p.fr==="t"?tg:bg).add(m);});}
     if(mt)sideH.forEach(p=>{const h2=Math.min(p.h,.9),m=new THREE.Mesh(new THREE.PlaneGeometry(p.w*.98,h2),new THREE.MeshStandardMaterial({map:mt,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,roughness:1}));
@@ -8851,7 +8851,7 @@ function bRoofTex(){return bCv(512,512,(g,W,H)=>{g.fillStyle="#5b5d5d";g.fillRec
 function bAsphTex(){return bCv(256,256,(g,W,H)=>{g.fillStyle="#3d3f40";g.fillRect(0,0,W,H);for(let i=0;i<5000;i++){const v=bRnd();g.fillStyle=v<.5?`rgba(0,0,0,${bRnd()*.25})`:`rgba(200,200,200,${bRnd()*.12})`;g.fillRect(bRnd()*W,bRnd()*H,1+bRnd()*2,1+bRnd()*2);}});}
 function bPaveTex(){return bCv(256,256,(g,W,H)=>{g.fillStyle="#8e8c86";g.fillRect(0,0,W,H);const s=32;for(let y=0;y<H;y+=s/2)for(let x=0;x<W;x+=s){const o=((y/(s/2))%2)*s/2,v=130+Math.round(bRnd()*30);g.fillStyle=`rgb(${v},${v-2},${v-6})`;g.fillRect(x+o+1,y+1,s-2,s/2-2);}});}
 /* вывески витрин: обобщённые названия магазинов (без чужих товарных знаков) */
-const B_SIGNS=[["МЕБЕЛЬ · ДЕКОР","#f4f4f0","#16181a"],["КОФЕЙНЯ","#f6c66a","#1d1b18"],["ТЕЛЕФОНЫ","#ff6a3d","#191512"],["САЛОН КРАСОТЫ","#e8d6c0","#1a1716"],["ОПТИКА","#bfe3ff","#15191d"],["ЦВЕТЫ","#ffd3e2","#1d1618"],["КНИГИ","#f0e6c8","#181614"],["АПТЕКА","#7be08a","#141a15"]];
+const B_SIGNS=[["","#f4f4f0","#16181a"],["","#f6c66a","#1d1b18"],["","#ff6a3d","#191512"],["","#e8d6c0","#1a1716"],["","#bfe3ff","#15191d"],["","#ffd3e2","#1d1618"],["","#f0e6c8","#181614"],["","#7be08a","#141a15"]];/* v43: без названий */
 /* строка атласа 16:1 ложится на вывеску ≈ 6:1 — буквы рисуются растянутыми по ширине, на вывеске они выходят нормальной пропорции */
 function bSignTex(){return bSRGB(bCv(1024,512,(g,W,H)=>{const h=H/8;B_SIGNS.forEach(([t,fg,bg],i)=>{g.fillStyle=bg;g.fillRect(0,i*h,W,h);/* v43: вывески без надписей — однотонные панели */
   g.strokeStyle="rgba(255,255,255,.12)";g.lineWidth=3;g.strokeRect(4,i*h+4,W-8,h-8);});}));}
@@ -11018,7 +11018,7 @@ function vcFlags(){if(!BLD)return;const g=new THREE.Group();g.userData.decor=tru
   const pg=new THREE.CylinderGeometry(.045,.06,8,10),bg=new THREE.CylinderGeometry(.18,.22,.2,12),kg=new THREE.SphereGeometry(.08,10,8);
   [[68,-3],[72,-3],[76,-3],[184,-31.6],[189,-31.6]].forEach(([x,z],i)=>{const q=new THREE.Group();q.position.set(x,0,z);g.add(q);
     const add=(geo,m,y)=>{const o=new THREE.Mesh(geo,m);o.position.y=y;o.castShadow=true;o.raycast=()=>{};q.add(o);return o;};add(bg,pm,.1);add(pg,pm,4);add(kg,pm,8.05);
-    const geo=new THREE.PlaneGeometry(1.8,1.125,16,1);geo.translate(.9,0,0);const f=new THREE.Mesh(geo,fm);f.position.set(.05,7.35,0);f.rotation.y=Math.PI/2;f.castShadow=true;f.raycast=()=>{};q.add(f);
+    const geo=new THREE.PlaneGeometry(1.8,1.125,16,1);geo.translate(.9,0,0);const FC=["#f4f4f2","#c62828","#2456b8","#1c1c1c","#f4f4f2"][i];const fmi=fm.clone();fmi.map=(()=>{const t=new THREE.CanvasTexture(vcFlagCanvas(FC));if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;return t;})();/* v43: однотонные флаги белый/красный/синий/чёрный, без надписей */const f=new THREE.Mesh(geo,fmi);f.position.set(.05,7.35,0);f.rotation.y=Math.PI/2;f.castShadow=true;f.raycast=()=>{};q.add(f);
     VCF.push({f,b:Float32Array.from(geo.attributes.position.array),ph:i*1.3});});}
 function vcFlagTick(){if(!VCF.length)return;const t=performance.now()/1000,w=+(($("wind")||{}).value)||3;
   VCF.forEach(F=>{const a=F.f.geometry.attributes.position,b=F.b;for(let i=0;i<a.count;i++){const x=b[i*3];a.setZ(i,Math.sin(x*3.2-t*(3+Math.abs(w)*.25)+F.ph)*.12*x);}a.needsUpdate=true;});}
@@ -11859,12 +11859,7 @@ function v43Decor(){if(!BLD||BLD.v43d)return;BLD.v43d=1;const g=new THREE.Group(
       add(new THREE.BoxGeometry(3.2,.9,.06),rail,x,y+.45,zf+1.27);add(new THREE.BoxGeometry(.06,.9,1.25),rail,x-1.6,y+.45,zf+.65);add(new THREE.BoxGeometry(.06,.9,1.25),rail,x+1.6,y+.45,zf+.65);}}
     /* карнизы */
     [A.lv[1]-.25,A.par-.2].forEach(y=>add(new THREE.BoxGeometry(A.x1-A.x0+.4,.22,.35),stone,(A.x0+A.x1)/2,y,zf+.15));
-    /* мансардная кровля над уличным крылом: скат + плоский верх */
-    const w=A.x1-A.x0,d=12,zc=zf-d/2,y0=A.par;
-    const roof=add(new THREE.BoxGeometry(w+.6,3.2,d+.4),tile,(A.x0+A.x1)/2,y0+1.6,zc);roof.scale.set(1,1,1);
-    const slope=add(new THREE.BoxGeometry(w+.8,4.6,.18),tile,(A.x0+A.x1)/2,y0+1.5,zf+.1);slope.rotation.x=-.62;
-    add(new THREE.BoxGeometry(w+.6,.25,d-3.2),SM(0x4a4d50,{roughness:.6,metalness:.4}),(A.x0+A.x1)/2,y0+3.3,zc-.8);
-    for(let x=A.x0+4;x<A.x1-3;x+=7){add(new THREE.BoxGeometry(1.3,1.5,1.2),plaster,x,y0+1.3,zf-.6);add(new THREE.BoxGeometry(1.0,.9,.05),glass,x,y0+1.3,zf+.02);}
+    /* v43: существующая скатная кровля дома сохранена; добавленная мансарда закрывала фасад — убрана */
   }catch(e){console.warn("v43 city",e);}
   try{/* --- фоновые дома: случайные формы --- */
     if(BLD.bg){const rr=v43Seed(2026);BLD.bg.children.forEach(m=>{const pr=m.geometry&&m.geometry.parameters;if(!pr||!pr.height||m.geometry.type!=="BoxGeometry"||pr.width<10||pr.width>70)return;
