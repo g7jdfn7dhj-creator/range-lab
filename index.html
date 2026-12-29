@@ -4421,7 +4421,11 @@ function heroTick(dt){if(HERO.g&&HERO.g.userData.lb){const u=HERO.g.userData.lb;
     if(H.mob===undefined)H.mob=matchMedia("(pointer:coarse)").matches;const tg=P.clone().add(new THREE.Vector3(0,1.5+.12*ak,0)).addScaledVector(rt,(H.mob?-.1:-.38)*(1-ak)+(H.mob?-.22:-.55)*ak);/* на телефоне героиня правее и выше джойстика */
     const back=new THREE.Vector3(-fwd.x*Math.cos(cpE),Math.sin(cpE),-fwd.z*Math.cos(cpE));let dist=cd;const hc=typeof Z46!=="undefined"&&Z46?Z46.hero(tg,back,cd):heroCast(tg,back,cd+.25);if(hc)dist=Math.max(.6,hc.distance-.25);
     const want=tg.clone().addScaledVector(back,dist);const gy=heroTerrain(want.x,want.z)+.3;if(want.y<gy)want.y=gy;
-    if(!H.camP)H.camP=want.clone();else H.camP.lerp(want,1-Math.exp(-dt*(hc?20:9)));camera.position.copy(H.camP);camera.lookAt(tg.clone().addScaledVector(fwd,2).add(_hv.set(0,H.mob?-.75:0,0)).lerp(tg.clone().addScaledVector(back,-20),ak));}
+    if(!H.camP||!isFinite(H.camP.x+H.camP.y+H.camP.z)||H.camP.distanceTo(tg)>MAX*1.1)H.camP=want.clone();else if(typeof Z46!=="undefined"&&Z46&&(cd>12||H.camP.distanceTo(tg)>12)){
+      const o0=H.camP.clone().sub(tg),o1=want.clone().sub(tg),r0=Math.max(.01,o0.length()),r1=Math.max(.01,o1.length()),k=1-Math.exp(-Math.max(dt,Z46.dt||0)*(hc?20:12));
+      const rr=clamp(Math.exp(Math.log(r0)+(Math.log(r1)-Math.log(r0))*k),Math.min(r0,r1),Math.max(r0,r1));
+      const dir=o0.normalize().lerp(o1.normalize(),k);if(dir.lengthSq()<1e-8)dir.copy(back);H.camP.copy(tg).addScaledVector(dir.normalize(),hc&&r1<r0?Math.min(rr,r1):rr);
+    }else H.camP.lerp(want,1-Math.exp(-dt*(hc?20:9)));camera.position.copy(H.camP);camera.lookAt(tg.clone().addScaledVector(fwd,2).add(_hv.set(0,H.mob?-.75:0,0)).lerp(tg.clone().addScaledVector(back,-20),ak));}
   /* анимация: шаг с покачиванием бёдер, встречный поворот плеч, перекат стопы; бег, прыжок, дыхание в покое */
   const t=performance.now()/1000,v=H.on?H.spd:0,run=v>2.6;H.ph+=dt*Math.PI*2*v/(run?2.4:1.3);
   const A=H.air?0:Math.min(1,v/1.3),am=run?1:.6,s=Math.sin(H.ph),c=Math.cos(H.ph),Bn=U.B,L=U.leg,R=U.arm,I=1-A,k=Math.min(1,dt*12),ld=(o,p,v2)=>{o[p]+=(v2-o[p])*k;};
@@ -4896,7 +4900,7 @@ function tickBody(t){
       const side=new THREE.Vector3(d.z,0,-d.x);if(side.length()<1e-3)side.set(1,0,0);side.normalize();
       const cd=Math.max(3.2,(sh.tr.userData&&sh.tr.userData.len||0)*3.2);camera.position.set(tp.x-d.x*cd+side.x*cd*.38,Math.max(.6,tp.y-d.y*cd+cd*.22),tp.z-d.z*cd+side.z*cd*.38);if(controls)controls.target.copy(tp);else camera.lookAt(tp);if(typeof Z46!=="undefined"&&Z46&&controls)Z46.projectile("shot");S.followHold=1.5;}
     else if(S.followHold>0){S.followHold-=dt;}
-    else{const v=views[3];camera.position.lerp?camera.position.lerp(typeof Z46!=="undefined"&&Z46?Z46.idleProjectile():new THREE.Vector3(...v.p),Math.min(1,dt*2)):0;if(controls)controls.target.set(...v.t);}}
+    else{const v=views[3];camera.position.lerp?camera.position.lerp(typeof Z46!=="undefined"&&Z46?Z46.idleProjectile():new THREE.Vector3(...v.p),typeof Z46!=="undefined"&&Z46&&Z46.projIdle?1-Math.exp(-Math.max(dt,Z46.dt||0)*12):Math.min(1,dt*2)):0;if(controls)controls.target.set(...v.t);}}
   try{camTick(dt);}catch(e){}try{if(typeof mdlAnimTick==="function")mdlAnimTick(dt);}catch(e){}if(controls)controls.update();
   let jit=null;if(S.cam>0&&!reduce){S.cam=Math.max(0,S.cam-dt*1.8);const k=(REDUCE_OS?.3:1)*S.cam*(views&&$("v2").getAttribute("aria-pressed")==="true"?.12:.04);jit=new THREE.Vector3(R(-k,k),R(-k,k),R(-k,k));camera.position.add(jit);}
   try{heroTick(dt);}catch(e){if(!HERO.er){HERO.er=1;console.error("hero",e);}}
@@ -11246,7 +11250,7 @@ function camGY(x,z){try{if(typeof pvoGY==="function")return pvoGY(x,z);}catch(e)
 function camSetup(){if(!controls)return;Object.assign(controls,{minDistance:.6,maxDistance:9000,zoomSpeed:1.25,rotateSpeed:.8,panSpeed:1.15,screenSpacePanning:true,enableDamping:true,dampingFactor:.12,maxPolarAngle:Math.PI*.497,enableZoom:true,enablePan:true,enableRotate:true});
   try{camera.near=.08;camera.updateProjectionMatrix();}catch(e){}
   const el=renderer.domElement;let last=null;if(!el.addEventListener)return;
-  el.addEventListener("pointerup",e=>{if(typeof Z46!=="undefined"&&Z46&&e.pointerType==="touch"&&Z46.multi){last=null;return;}const now=performance.now();if(last&&now-last.t<330&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<28){camFocus(e.clientX,e.clientY);last=null;}else last={t:now,x:e.clientX,y:e.clientY};});
+  el.addEventListener("pointerup",e=>{if(typeof Z46!=="undefined"&&Z46&&((e.pointerType==="touch"&&Z46.multi)||(e.pointerType!=="touch"&&e.button!==0)||(Z46.down&&Math.hypot(e.clientX-Z46.down.x,e.clientY-Z46.down.y)>10))){last=null;return;}const now=performance.now();if(last&&now-last.t<330&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<28){camFocus(e.clientX,e.clientY);last=null;}else last={t:now,x:e.clientX,y:e.clientY};});
   el.addEventListener("dblclick",e=>{e.preventDefault();camFocus(e.clientX,e.clientY);});}
 function camFocus(cx,cy){if(!controls)return;const el=renderer.domElement,r=el.getBoundingClientRect(),rc=new THREE.Raycaster();camera.updateMatrixWorld(true);
   rc.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1),camera);let p=null;
@@ -12124,7 +12128,7 @@ try{(function(){
  Z.ground=ground;
 
  /* пересечение отрезка с основными объектами; здания — по их аналитическим элементам */
- const boxes=new WeakMap(),ray=new THREE.Ray(),tmpHit=new V();
+ const boxes=new WeakMap(),parts=new WeakMap(),ray=new THREE.Ray(),tmpHit=new V(),inv=new THREE.Matrix4(),po=new V(),pe=new V(),pd=new V();
  function localBox(obj){
    const now=performance.now();let c=boxes.get(obj);
    if(c&&(now-c.t<4000))return c.box;
@@ -12164,13 +12168,43 @@ try{(function(){
      try{
        const b=localBox(obj);if(b.isEmpty())continue;
        obj.updateWorldMatrix(true,false);
-       const lo=obj.worldToLocal(o.clone());if(b.containsPoint(lo))continue;
+       const lo=obj.worldToLocal(o.clone());
        const end=obj.worldToLocal(o.clone().add(d)),ld=end.sub(lo),scale=ld.length();
        if(scale<1e-9)continue;
        ray.origin.copy(lo);ray.direction.copy(ld).multiplyScalar(1/scale);
-       const h=ray.intersectBox(b,tmpHit);
-       if(h){const t=h.distanceTo(lo)/scale;if(t<=far&&t<best)best=t;}
-     }catch(e){}
+       const inside=b.containsPoint(lo);
+       if(!inside){
+         const h=ray.intersectBox(b,tmpHit);
+         if(!h||h.distanceTo(lo)/scale>far)continue;
+       }
+       if(typeof plate!=="undefined"&&obj===plate&&!inside){
+         const h=ray.intersectBox(b,tmpHit);const t=h.distanceTo(lo)/scale;
+         if(t<=far&&t<best)best=t;continue;
+       }
+       let c=parts.get(obj);const now=performance.now();
+       if(!c||now-c.t>4000){
+         const list=[];
+         obj.updateWorldMatrix(true,true);
+         obj.traverseVisible(m=>{if(m.isMesh&&!m.isInstancedMesh&&m.geometry&&!m.userData.decor){
+           if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+           if(m.geometry.boundingBox&&!m.geometry.boundingBox.isEmpty())list.push(m);
+         }});
+         c={t:now,list};parts.set(obj,c);
+       }
+       obj.updateWorldMatrix(true,true);
+       for(const m of list){
+         if(!m.visible)continue;
+         inv.copy(m.matrixWorld).invert();
+         po.copy(o).applyMatrix4(inv);
+         const mb=m.geometry.boundingBox;
+         if(mb.containsPoint(po))continue;
+         pe.copy(o).add(d).applyMatrix4(inv);
+         pd.subVectors(pe,po);const ps=pd.length();if(ps<1e-9)continue;
+         ray.origin.copy(po);ray.direction.copy(pd).multiplyScalar(1/ps);
+         const h=ray.intersectBox(mb,tmpHit);
+         if(h){const t=h.distanceTo(po)/ps;if(t<=far&&t<best)best=t;}
+       }
+     }catch(e){if(!Z.error){Z.error=1;console.warn("camera collision",e);}}
    }
    return best;
  }
@@ -12226,7 +12260,7 @@ try{(function(){
        const P=C.clone().addScaledVector(rc.ray.direction,d/den);
        /* приближение к курсору; при отдалении цель постепенно возвращается, если курсор тот же */
        let weight=1;
-       if(s>0)weight=.35;
+       if(s>0)weight=0;
        const shift=P.sub(T).multiplyScalar((1-f)*weight);
        const nt=T.clone().add(shift);
        nt.y=Math.max(nt.y,ground(nt.x,nt.z));
@@ -12234,11 +12268,33 @@ try{(function(){
        c1.add(shift);t1.add(shift);
      }
    }
+   if(s>0&&nd>120){
+     /* далёкий обзор: камера плавно поднимается над местностью */
+     const off=c1.clone().sub(t1),len=off.length(),hl=Math.hypot(off.x,off.z);
+     const ang=Math.atan2(off.y,hl),desired=.65*clamp((nd-120)/700,0,1);
+     if(ang<desired){
+       const na=ang+(desired-ang)*(1-Math.exp(-s*3));
+       c1.set(t1.x+(hl>1e-6?off.x/hl:0)*Math.cos(na)*len,t1.y+Math.sin(na)*len,t1.z+(hl>1e-6?off.z/hl:1)*Math.cos(na)*len);
+     }
+   }
    let fr=1;
    if(s<0)fr=safeFraction(C,c1,.9);
    else{
-     /* при отдалении камера также не проходит сквозь стены за спиной */
      fr=safeFraction(C,c1,.6);
+     if(fr<1){
+       /* препятствие позади: при отдалении поднимаем камеру над ним */
+       const off=c1.clone().sub(t1),len=off.length(),hl=Math.hypot(off.x,off.z);
+       let ang=Math.atan2(off.y,hl);
+       for(let k=0;k<10&&ang<1.52;k++){
+         ang=Math.min(1.52,ang+.14);
+         const q=new V(t1.x+(hl>1e-6?off.x/hl:0)*Math.cos(ang)*len,t1.y+Math.sin(ang)*len,t1.z+(hl>1e-6?off.z/hl:1)*Math.cos(ang)*len);
+         if(safeFraction(C,q,.6)>=1){c1.copy(q);fr=1;break;}
+       }
+       if(fr<1){
+         const up=C.clone();up.y+=Math.max(.4,C.y>t1.y?Math.min(20,(nd-d)*.5+1):2);
+         if(safeFraction(C,up,.3)>=1){c1.copy(up);t1.copy(T);fr=1;}
+       }
+     }
    }
    if(s<0&&fr<.98){
      /* замедление перед поверхностью */
@@ -12287,6 +12343,7 @@ try{(function(){
    return {d:Math.max(4,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)),x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};
  }
  window.addEventListener("pointerdown",e=>{
+   if(e.target===el)Z46.down={x:e.clientX,y:e.clientY};
    if(e.target===el&&e.pointerType!=="touch"&&e.button===1)middleY=e.clientY;
    if(e.pointerType!=="touch"){
      if(e.target===el){
@@ -12315,26 +12372,32 @@ try{(function(){
    if(e.pointerType!=="touch"||!Z.touches.has(e.pointerId))return;
    Z.touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
    Z.active=performance.now();
+   if(!gesture&&Z.touches.size>=2)gesture=pair();
+   /* Браузер присылает движение каждого пальца отдельно: обрабатываем пару целиком перед кадром. */
+ },{capture:true,passive:true});
+
+ function flushGesture(){
    const p=pair();if(!p){gesture=null;return;}
    if(!gesture){gesture=p;return;}
    const log=Math.log(gesture.d/p.d),now=performance.now();
+   const dx=p.x-gesture.x,dy=p.y-gesture.y;
    if(Math.abs(log)>1e-5){
      Z.add(log,p.x,p.y);
      const dt=Math.max(.008,(now-Z.pinchT)/1000);
      if(now-Z.pinchT<150)Z.pinchV=clamp(Z.pinchV*.5+.5*log/dt,-5,5);else Z.pinchV=0;
      Z.pinchT=now;
-   }
-   const m=mode();
-   if(m==="hero")Z.panWant.add(panDelta(e.type==="pointermove"?p.x-gesture.x:0,p.y-gesture.y,HERO.cd));
+   }else if(Math.hypot(dx,dy)>0)Z.pinchV=0;
+   if(mode()==="hero"&&(dx||dy))Z.panWant.add(panDelta(dx,dy,HERO.cd));
    gesture=p;
- },{capture:true,passive:true});
+ }
 
  function endPointer(e){
    if(Z.heroDrag&&e.pointerId===Z.heroDrag.id)Z.heroDrag=null;
    if(e.button===1)middleY=null;
    if(e.pointerType!=="touch"||!Z.touches.has(e.pointerId))return;
+   flushGesture();
    if(Z.touches.size===2&&e.type==="pointerup"&&performance.now()-Z.pinchT<90&&Z.pinchV){
-     Z.add(clamp(Z.pinchV*.055,-.22,.22),Z.x,Z.y);Z.pinchV=0;
+     Z.add(clamp(Z.pinchV*.025,-.08,.08),Z.x,Z.y);Z.pinchV=0;
    }
    Z.touches.delete(e.pointerId);
    gesture=pair();
@@ -12377,18 +12440,22 @@ try{(function(){
  Z.tick=function(){
    const now=performance.now(),dt=clamp((now-Z.last)/1000,0,.25);Z.last=now;
    const m=syncMode();
+   if(Z.touches.size>=2)flushGesture();
    const a=1-Math.exp(-dt*(Z.touches.size>=2?22:11));
    Z.dt=dt;Z.a=a;
    if(m==="orbit"){
      const s=consume(a);if(s)zoomOrbit(s);
    }else if(m==="hero"){
-     const s=consume(a);if(s)HERO.cd=clamp(HERO.cd*Math.exp(s),MIN,MAX);
+     const s=consume(a);if(s){
+      HERO.cd=clamp(HERO.cd*Math.exp(s),MIN,MAX);
+      if(s>0&&HERO.cd>120){const desired=.65*clamp((HERO.cd-120)/700,0,1);if(HERO.cp<desired)HERO.cp+=(desired-HERO.cp)*(1-Math.exp(-s*3));}
+    }
      Z.pan.lerp(Z.panWant,a);
    }else if(m==="proj"){
      const s=consume(a);
      if(s){
        Z.proj=clamp(Z.projBase*Z.proj*Math.exp(s),MIN,MAX)/Z.projBase;
-       if(S.followHold>0&&!shots.length){
+       if(!shots.length){
          const off=camera.position.clone().sub(controls.target);
          camera.position.copy(controls.target).addScaledVector(off,Math.exp(s));
        }
@@ -12413,6 +12480,7 @@ try{(function(){
    }
  };
  Z.idleProjectile=function(){
+   Z.projIdle=Math.abs(Z.proj-1)>1e-6;
    const v=views[3],t=new V(...v.t),p=new V(...v.p),off=p.clone().sub(t);
    Z.projBase=Math.max(.01,off.length());
    if(Math.abs(Z.proj-1)>1e-6){
