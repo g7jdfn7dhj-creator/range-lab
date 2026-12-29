@@ -1123,7 +1123,7 @@ const road=new THREE.Mesh(new THREE.PlaneGeometry(6,D+20),M(0xffffff,{map:tex("r
 road.rotation.x=-Math.PI/2;road.position.set(0,.01,D/2);road.receiveShadow=true;scene.add(road);
 [[-120,260,90,18],[60,300,120,24],[200,220,80,14],[-260,180,100,20]].forEach(([x,z,r,h])=>{
   const hl=new THREE.Mesh(new THREE.SphereGeometry(1,64,32),M(0x5d6a42));hl.scale.set(r,h,r*.7);hl.position.set(x,0,z);scene.add(hl);});
-for(let i=0;i<10;i++){box(1.2,1.2,6,M(0xb7a989),(i%2?-1:1)*(8+i*1.5),.6,10+i*7);}
+for(let i=0;i<10;i++){const br=box(1.2,1.2,6,M(0xb7a989),(i%2?-1:1)*(8+i*1.5),.6,10+i*7);br.userData.rangeBarrier=true;}
 const __site0=scene.children.length;
 /* вал из мешков за мишенью */
 const bagMat=M(0xffffff,{map:tex("bag",1)});
@@ -5229,17 +5229,22 @@ function gfxAOTex(){const cv=document.createElement("canvas");cv.width=cv.height
 /* все неподвижные предметы, стоящие на земле, получают мягкое пятно затенения — предметы «садятся» на грунт, а не висят над ним */
 function gfxAO(){if(GFX.ao||!THREE.BufferGeometry||!THREE.Box3)return;const t=gfxAOTex();if(!t)return;
   const skip=new Set();const mark=o=>{if(o)o.traverse(x=>skip.add(x));};try{mark(stand);}catch(e){}try{if(VEH&&VEH.g)mark(VEH.g);}catch(e){}try{if(WORLD&&WORLD.root)mark(WORLD.root);}catch(e){}
-  const pos=[],uv=[],idx=[],bb=new THREE.Box3();let n=0;
+  const pos=[],uv=[],idx=[],bb=new THREE.Box3(),src=[];let n=0;
   scene.traverse(o=>{if(!o.isMesh||skip.has(o)||!o.visible||!o.castShadow||o.isInstancedMesh||(o.userData&&o.userData.decor))return;if(o.material&&(o.material.transparent||o.material.isMeshBasicMaterial))return;
     let p=o.parent,vis=true;while(p){if(p.visible===false){vis=false;break;}p=p.parent;}if(!vis)return;
     try{bb.setFromObject(o);}catch(e){return;}const sx=bb.max.x-bb.min.x,sz=bb.max.z-bb.min.z,sy=bb.max.y-bb.min.y;
     if(!(bb.min.y<.35&&bb.min.y>-1.5&&sy>.12&&sx<14&&sz<14&&sx>.08&&sz>.08))return;
     const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2,hx=sx/2+.35+sy*.25,hz=sz/2+.35+sy*.25,y=.035+n%7*.002;
-    pos.push(cx-hx,y,cz-hz,cx+hx,y,cz-hz,cx+hx,y,cz+hz,cx-hx,y,cz+hz);uv.push(0,0,1,0,1,1,0,1);idx.push(n*4,n*4+2,n*4+1,n*4,n*4+3,n*4+2);n++;});
+    pos.push(cx-hx,y,cz-hz,cx+hx,y,cz-hz,cx+hx,y,cz+hz,cx-hx,y,cz+hz);uv.push(0,0,1,0,1,1,0,1);idx.push(n*4,n*4+2,n*4+1,n*4,n*4+3,n*4+2);src.push(o);n++;});
   if(!n)return;const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,color:0x000000,alphaTest:0}));
   m.material.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <map_fragment>","vec4 aoT=texture2D(map,vMapUv);diffuseColor=vec4(0.,0.,0.,aoT.a*opacity);");};
-  m.renderOrder=1;m.raycast=()=>{};m.frustumCulled=false;m.userData.decor=true;scene.add(m);GFX.ao=m;}
+  m.renderOrder=1;m.raycast=()=>{};m.frustumCulled=false;m.userData.decor=true;scene.add(m);GFX.ao=m;m.userData.src=src;aoSyncRange(!!S.bld);}
+/* контактные пятна предметов полигона скрываются вместе с самими предметами в режиме «Здание» */
+function aoSyncRange(hide){const m=GFX.ao;if(!m||!m.userData.src)return;const ix=m.geometry.index;if(!m.userData.ix0)m.userData.ix0=ix.array.slice();
+  ix.array.set(m.userData.ix0);
+  if(hide)m.userData.src.forEach((o,n)=>{const u=o.userData||{};if(u.site==="plate"||u.rangeBarrier||o===road||(typeof witness!=="undefined"&&o===witness)){for(let k=0;k<6;k++)ix.array[n*6+k]=n*4;}});
+  ix.needsUpdate=true;}
 /* материалы: бетон темнее (натуральное альбедо ≈0,35), осколки — матовая сталь, а не зеркала на фоне неба */
 function gfxMats(){try{scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==="ExtrudeGeometry"&&o.material&&o.material.color&&o.material.color.getHex()===0xb4b0a6)o.material.color.setHex(0x938e84);});}catch(e){}
   try{if(typeof debrisMat!=="undefined"){debrisMat.color.setHex(0x44443d);debrisMat.metalness=.35;debrisMat.roughness=.62;}}catch(e){}}
@@ -9874,10 +9879,11 @@ function bldMode(on){on=!!on;if(on&&!BLD){try{bldInit();}catch(e){console.error(
   if(on){S.bld=true;if(S.veh)vehMode(false);S.aimMode=false;if(typeof aimMark!=="undefined")aimMark.visible=false;if($("aimBtn"))$("aimBtn").setAttribute("aria-pressed",false);
     if($("move")&&+$("move").value){$("move").value="0";try{updMove();}catch(e){}}
     BLD.hid=[];farG.children.forEach(o=>{if(o!==BLD.g&&o.visible){o.visible=false;BLD.hid.push(o);}});
-    scene.children.forEach(o=>{if(o!==farG&&o.visible&&((o.userData&&o.userData.site==="plate")||o===road||o===witness)){o.visible=false;BLD.hid.push(o);}});
+    scene.children.forEach(o=>{if(o!==farG&&o.visible&&((o.userData&&(o.userData.site==="plate"||o.userData.rangeBarrier))||o===road||o===witness)){o.visible=false;BLD.hid.push(o);}});
+    if(typeof aoSyncRange==="function")aoSyncRange(true);
     BLD.g.visible=true;if(!BLD.aimL)bldAimPreset("c2",true);bldRange();setView(2);
     if(!S.lock)$("res").textContent="Цель — торговый центр: витражное остекление и композитные панели, ж/б каркас, стеклянные кровли над пассажами. Коснитесь здания, чтобы выбрать точку прицеливания, или выберите её во вкладке «Цель».";}
-  else{S.bld=false;BLD.g.visible=false;(BLD.hid||[]).forEach(o=>o.visible=true);BLD.hid=[];bTerrain(false);bVeg(false);views[0]={p:[3.5,3.8,-7.5],t:[0,2,25]};try{applyRange();}catch(e){}if(!(S.view>=0))setView(2);else if(S.view===0)setView(0);}
+  else{S.bld=false;if(typeof aoSyncRange==="function")aoSyncRange(false);BLD.g.visible=false;(BLD.hid||[]).forEach(o=>o.visible=true);BLD.hid=[];bTerrain(false);bVeg(false);views[0]={p:[3.5,3.8,-7.5],t:[0,2,25]};try{applyRange();}catch(e){}if(!(S.view>=0))setView(2);else if(S.view===0)setView(0);}
   bldUI();}
 function bldRange(){if(!BLD||!S.bld)return;farG.updateMatrixWorld(true);if(BLD.aimL)BLD.aimW=bW(BLD.aimL);bTerrain(true);bVeg(true);bBgPlace();bldViews();}
 function bldViews(){if(!BLD)return;const z=Dv();views[1].p=[-96,30,z-64];views[1].t=[-14,8,z+22];views[2].p=[-30,6.5,z-27];views[2].t=[-6,8.5,z+3];bAimView();}
