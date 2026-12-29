@@ -6527,7 +6527,7 @@ function siteTex(kind){const k="site_"+kind;if(DTX[k])return DTX[k];const cv=doc
   else if(kind==="crater"){const cx=256,cy=256;const g=c.createRadialGradient(cx,cy,10,cx,cy,250);g.addColorStop(0,"rgba(20,15,10,.95)");g.addColorStop(.35,"rgba(45,35,24,.9)");g.addColorStop(.48,"rgba(130,110,80,.85)");g.addColorStop(.6,"rgba(90,72,50,.6)");g.addColorStop(1,"rgba(80,65,45,0)");c.fillStyle=g;c.fillRect(0,0,512,512);
     for(let i=0;i<40;i++){const a=rnd()*6.283,l=120+rnd()*120;c.strokeStyle="rgba(45,35,25,.35)";c.lineWidth=2+rnd()*5;c.beginPath();c.moveTo(cx+Math.cos(a)*100,cy+Math.sin(a)*100);c.lineTo(cx+Math.cos(a)*l,cy+Math.sin(a)*l);c.stroke();}
     for(let i=0;i<120;i++){const a=rnd()*6.283,r=60+rnd()*180;c.fillStyle="rgba(60,48,32,.6)";c.beginPath();c.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,1+rnd()*4,0,6.283);c.fill();}}
-  else if(kind==="sign"){c.fillStyle="#e9e4d4";c.fillRect(0,0,512,512);c.fillStyle="#b3261e";c.fillRect(0,0,512,90);c.fillRect(0,422,512,90);c.fillStyle="#1d1d1b";c.font="bold 210px sans-serif";c.textAlign="center";c.fillText("12",256,340);}
+  else if(kind==="sign"){c.fillStyle="#e9e4d4";c.fillRect(0,0,512,512);c.fillStyle="#b3261e";c.fillRect(0,0,512,90);c.fillRect(0,422,512,90);/* v43: без надписей */}
   const t=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;return DTX[k]=t;}
 function siteBuild(){if(VSITE)return VSITE;const g=new THREE.Group();g.position.set(0,0,D);farG.add(g);
   const M2=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.95,metalness:.02},o||{}));
@@ -8852,8 +8852,7 @@ function bPaveTex(){return bCv(256,256,(g,W,H)=>{g.fillStyle="#8e8c86";g.fillRec
 /* вывески витрин: обобщённые названия магазинов (без чужих товарных знаков) */
 const B_SIGNS=[["МЕБЕЛЬ · ДЕКОР","#f4f4f0","#16181a"],["КОФЕЙНЯ","#f6c66a","#1d1b18"],["ТЕЛЕФОНЫ","#ff6a3d","#191512"],["САЛОН КРАСОТЫ","#e8d6c0","#1a1716"],["ОПТИКА","#bfe3ff","#15191d"],["ЦВЕТЫ","#ffd3e2","#1d1618"],["КНИГИ","#f0e6c8","#181614"],["АПТЕКА","#7be08a","#141a15"]];
 /* строка атласа 16:1 ложится на вывеску ≈ 6:1 — буквы рисуются растянутыми по ширине, на вывеске они выходят нормальной пропорции */
-function bSignTex(){return bSRGB(bCv(1024,512,(g,W,H)=>{const h=H/8;B_SIGNS.forEach(([t,fg,bg],i)=>{g.fillStyle=bg;g.fillRect(0,i*h,W,h);g.fillStyle=fg;g.font=`700 ${Math.round(h*.56)}px Arial, sans-serif`;g.textAlign="center";g.textBaseline="middle";
-    g.save();g.translate(W/2,i*h+h*.54);g.scale(2.3,1);g.fillText(t,0,0,W/2.5);g.restore();
+function bSignTex(){return bSRGB(bCv(1024,512,(g,W,H)=>{const h=H/8;B_SIGNS.forEach(([t,fg,bg],i)=>{g.fillStyle=bg;g.fillRect(0,i*h,W,h);/* v43: вывески без надписей — однотонные панели */
   g.strokeStyle="rgba(255,255,255,.12)";g.lineWidth=3;g.strokeRect(4,i*h+4,W-8,h-8);});}));}
 /* окна высотных домов на заднем плане */
 function bTowerTex(){return bSRGB(bCv(256,512,(g,W,H)=>{g.fillStyle="#cfc8bb";g.fillRect(0,0,W,H);const cw=W/8,ch=H/24;for(let r=0;r<24;r++)for(let c=0;c<8;c++){const v=bRnd();g.fillStyle=v<.18?"#e9dcae":v<.6?"#4b5864":"#5e6c78";g.fillRect(c*cw+4,r*ch+5,cw-8,ch-9);}}));}
@@ -11006,7 +11005,11 @@ function v43PlainCanvas(W,H,col){const c=document.createElement("canvas");c.widt
 function vcFlagCanvas(col){return v43PlainCanvas(512,320,col||"#f4f4f2");}
 function vcPatchCanvas(col){return v43PlainCanvas(256,256,col||"#2456b8");}
 function pplTex(){if(PPL.tex)return PPL.tex;const cv0=vcPatchCanvas("#2456b8");const t=new THREE.CanvasTexture(cv0);(cv0.texs=cv0.texs||[]).push(t);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PPL.tex=t;return t;}
-function pplFlagTex(){if(PPL.ft)return PPL.ft;const cv1=vcFlagCanvas("#2456b8");const t=new THREE.CanvasTexture(cv1);(cv1.texs=cv1.texs||[]).push(t);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PPL.ft=t;return t;}
+function v43CamoCanvas(){const c=document.createElement("canvas");c.width=512;c.height=320;const g=c.getContext("2d");g.fillStyle="#6b6a45";g.fillRect(0,0,512,320);
+  let sd=12345;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};const cols=["#3f4a2a","#8a8458","#4a3a26","#2c3322","#7a7448"];
+  cols.forEach((col,ci)=>{g.fillStyle=col;for(let i=0;i<26;i++){const x=rnd()*512,y=rnd()*320,r=18+rnd()*34;g.beginPath();for(let a=0;a<12;a++){const t=a/12*6.283,rr=r*(.65+rnd()*.5);const px=x+Math.cos(t)*rr*1.3,py=y+Math.sin(t)*rr*.8;a?g.lineTo(px,py):g.moveTo(px,py);}g.closePath();g.fill();}});
+  return c;}
+function pplFlagTex(){if(PPL.ft)return PPL.ft;const cv1=v43CamoCanvas();const t=new THREE.CanvasTexture(cv1);(cv1.texs=cv1.texs||[]).push(t);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PPL.ft=t;return t;}
 /* ветровые флаги (однотонные белые) на флагштоках у фасадов: полотнище 1,8 × 1,125 м колышется по ветру */
 const VCF=[];
 function vcFlags(){if(!BLD)return;const g=new THREE.Group();g.userData.decor=true;BLD.g.add(g);
@@ -11037,7 +11040,7 @@ function pplMan(v,role){v=v||0;role=role||"rifle";const G=new THREE.Group(),sm=(
   add(GE.neck,skin,0,1.5,0);const hd=add(GE.head,skin,0,1.64,0);hd.scale.set(.95,1.15,1);const hm=add(GE.helm,ol,0,1.68,0);hm.scale.set(1,.95,1.05);
   add(GE.sh,blk,-.27,1.38,0);add(GE.sh,blk,.27,1.38,0);
   const armL=add(GE.arm,blk,-.29,1.2,.15),armR=add(GE.arm,blk,.29,1.2,.15);armL.rotation.x=-.9;armR.rotation.x=-.9;add(GE.hand,skin,0,-.29,0,armL);add(GE.hand,skin,0,-.29,0,armR);
-  add(GE.band,red,.29,1.4,.04);{const p=add(PPL.gF||(PPL.gF=new THREE.PlaneGeometry(.14,.0875)),vfl,.362,1.4,.04);p.rotation.y=Math.PI/2;}/* нашивка-флаг Vice City на рукаве */
+  add(GE.band,role==="mg"?cm(0x1a1a1a):role==="mp"?cm(0xc62828):cm(0x2456b8),.29,1.4,.04);/* цвет повязки по роли: синий — стрелок, чёрный — пулемётчик, красный — гранатомётчик *//* v43: однотонная нарукавная повязка, без нашивок и надписей */
   const r=add(GE.rifle,gun,.05,1.3,.42);r.rotation.x=-.12;const mg0=add(GE.mag,gun,.05,1.2,.32);const wgs={};
   if(role==="mg"||role==="mp"){r.visible=false;mg0.visible=false;}
   if(role==="mg"){/* ПКМ-подобный пулемёт: ствол с кожухом, ствольная коробка, приклад, сошки, патронная коробка */
@@ -11050,7 +11053,7 @@ function pplMan(v,role){v=v||0;role=role||"rifle";const G=new THREE.Group(),sm=(
     wa(GE.mpT,tm,0,0,.08);wa(GE.mpF,tm,0,0,.84);wa(GE.mpE,dm,0,0,-.68);wa(GE.mpG,dm,-.08,-.14,.3);wa(GE.mpU,dm,-.02,-.1,.1);wa(GE.mpS,dm,-.05,.06,.3);
     wgs.w=w;wgs.mz=.9;}
   G.userData.wg=wgs;G.userData.armL=armL;G.userData.armR=armR;if(role!=="rifle"){armL.rotation.set(-1.15,0,.75);armR.rotation.set(-1.15,0,-.75);G.userData.a0=-1.15;}
-  const e1=add(new THREE.PlaneGeometry(.22,.22),em,0,1.32,.14);const e2=add(new THREE.PlaneGeometry(.26,.26),em,0,1.3,-.14);e2.rotation.y=Math.PI;
+  
   G.userData=Object.assign(G.userData,{legL,legR});return G;}
 function pplBuild(){PPL.L=[];if(!BLD)return;const grp=new THREE.Group();grp.userData.decor=true;BLD.g.add(grp);BLD.ppl=grp;
   /* двор дома, улица у фасада, крыша северного крыла, у билборда */
@@ -11729,7 +11732,7 @@ if(typeof window!=="undefined"&&!window.__noBld)setTimeout(()=>{try{if($("tmode"
 
 /* ===== v43: общий вид — контактное затенение (SSAO-lite по глубине сцены), более контрастный свет (солнце сильнее, небо-заполнение слабее),
    мягкие тени с подобранным смещением, атмосферная дымка цвета горизонта, киношная цветокоррекция. Переключатель качества «Графика: высокая/обычная». ===== */
-var V43R={on:true,dt:null,mat:null,quad:null,sc:null,cam:null,er:0,shadow0:null};
+var V43R={ssao:false,on:true,dt:null,mat:null,quad:null,sc:null,cam:null,er:0,shadow0:null};
 function v43Init(){try{
   if(!renderer.capabilities.isWebGL2||!THREE.DepthTexture)return;
   const sz=new THREE.Vector2();renderer.getDrawingBufferSize(sz);
@@ -11751,7 +11754,7 @@ function v43Init(){try{
      gl_FragColor=vec4(c*ao,1.);}`});
   V43R.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);V43R.sc=new THREE.Scene();V43R.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),V43R.mat);V43R.quad.frustumCulled=false;V43R.sc.add(V43R.quad);
 }catch(e){V43R.dt=null;console.warn("v43 ssao",e);}}
-function v43Depth(){const R=V43R;if(!R.dt)return;const P=POST;const bg=scene.background;const ov=scene.overrideMaterial;
+function v43Depth(){const R=V43R;if(!R.dt||!R.ssao)return;const P=POST;const bg=scene.background;const ov=scene.overrideMaterial;
   try{scene.overrideMaterial=V43R.dm||(V43R.dm=new THREE.MeshDepthMaterial());renderer.setRenderTarget(R.dt);renderer.clear();renderer.render(scene,camera);}
   finally{scene.overrideMaterial=ov;}}
 if(typeof renderFrame==="function"){const _v43RF=renderFrame;renderFrame=function(){const P=POST;
@@ -11763,7 +11766,7 @@ if(typeof renderFrame==="function"){const _v43RF=renderFrame;renderFrame=functio
     if(!V43R.ao||V43R.ao.width!==P.rt.width||V43R.ao.height!==P.rt.height){if(V43R.ao)V43R.ao.dispose();V43R.ao=new THREE.WebGLRenderTarget(P.rt.width,P.rt.height,{type:P.rt.texture.type,depthBuffer:false});}
     V43R.mat.uniforms.t.value=P.rt.texture;V43R.mat.uniforms.near.value=camera.near;V43R.mat.uniforms.far.value=camera.far;
     V43R.quad.material=V43R.mat;renderer.setRenderTarget(V43R.ao);renderer.render(V43R.sc,V43R.cam);
-    const src=V43R.ao;
+    const src=V43R.ssao?V43R.ao:P.rt;/* v43: SSAO выключен по умолчанию (на части GPU дорога становилась чёрной) */
     postPass(P.bright,src,P.a);const bl=(s0,dst,w,h,kk)=>{P.blur.uniforms.d.value.set(kk/w,0);postPass(P.blur,s0,dst===P.a?P.b:P.b2);P.blur.uniforms.d.value.set(0,kk/h);postPass(P.blur,dst===P.a?P.b:P.b2,dst);};
     bl(P.a,P.a,P.a.width,P.a.height,1);bl(P.a,P.a,P.a.width,P.a.height,2);
     postPass(P.blur,P.a,P.a2);bl(P.a2,P.a2,P.a2.width,P.a2.height,1.5);bl(P.a2,P.a2,P.a2.width,P.a2.height,3);
