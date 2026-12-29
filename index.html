@@ -3686,7 +3686,7 @@ function brdBoard(){const c=BRD.cand||brdFind();if(!c||BRD.in||BRD.anim)return;c
   const sideL=new THREE.Vector3(side>0?I.b.max.x+.3:I.b.min.x-.3,0,I.hl.z),p1=I.root.localToWorld(sideL.clone());p1.y=heroTerrain(p1.x,p1.z);
   const p2=I.root.localToWorld(I.hl.clone().add(new THREE.Vector3(0,.12,0))),p3=I.root.localToWorld(I.hl.clone().add(new THREE.Vector3(0,-1.05,0)));
   BRD.anim={k:c.k,t:0,dur:1.5,p0,p1,p2,p3,yaw0:HERO.g.rotation.y};BRD.cand=null;try{WP.aim=false;WP.trig=false;}catch(e){}
-  $("res").textContent=`Героиня забирается в ${brdName(c.k)} — ${c.k==="veh"?"режим «Бронемашина»":(c.k==="free"||brdFreeVT())?"за рычаги":"на место наводчика"}…`;brdUI();}
+  $("res").textContent=`Персонаж забирается в ${brdName(c.k)} — ${c.k==="veh"?"режим «Бронемашина»":(c.k==="free"||brdFreeVT())?"за рычаги":"на место наводчика"}…`;brdUI();}
 function brdAnimTick(dt){const A=BRD.anim;if(!A)return;A.t+=dt;const u=Math.min(1,A.t/A.dur),g=HERO.g,P=new THREE.Vector3();let look=null;
   if(u<.42){const k=u/.42,s=k*k*(3-2*k);P.lerpVectors(A.p0,A.p1,s);P.y=heroTerrain(P.x,P.z);look=A.p1.clone().sub(A.p0);}
   else if(u<.78){const k=(u-.42)/.36,s=k*k*(3-2*k);P.lerpVectors(A.p1,A.p2,s);P.y+=Math.sin(Math.PI*k)*.45;look=A.p2.clone().sub(A.p1);}
@@ -3695,7 +3695,7 @@ function brdAnimTick(dt){const A=BRD.anim;if(!A)return;A.t+=dt;const u=Math.min(
   if(u>=1){BRD.anim=null;brdSeat(A.k);}}
 function brdSeat(k){BRD.sel=(typeof WP!=="undefined")?WP.sel:null;HERO.g.visible=false;heroOn(false);BRD.in=k;
   if(k==="own"){try{setView(0);}catch(e){}const g=G();
-    $("res").textContent=`Героиня на месте наводчика ${g.t||""}: ${g.n}, ${g.cal} мм — штатное орудие: «Выстрел», «Прицел», выбор снаряда, заряжание, баллистика и протокол. ${brdTouch()?"«Выйти» — в рейке справа":"E, F или Esc — выйти"}.`;}
+    $("res").textContent=`Персонаж на месте наводчика ${g.t||""}: ${g.n}, ${g.cal} мм — штатное орудие: «Выстрел», «Прицел», выбор снаряда, заряжание, баллистика и протокол. ${brdTouch()?"«Выйти» — в рейке справа":"E, F или Esc — выйти"}.`;}
   else{/* штатный режим «Бронемашина»: та же машина (тип уже выбран в «Тип машины»), штатное вождение и камера «Мишень» */
     try{if($("tmode")&&$("tmode").value!=="veh")$("tmode").value="veh";if($("vtype"))$("vtype").value=S.vt;}catch(e){}
     if($("vdrive"))$("vdrive").checked=true;driveOn(true);const d=S.drive;if(BRD.park&&BRD.park.v===VEH){d.x=BRD.park.x;d.z=BRD.park.z;d.hd=BRD.park.hd;}BRD.park=null;
@@ -3715,7 +3715,7 @@ function brdExit(){if(!BRD.in)return;const k=BRD.in,I=brdInfo(k);
   BRD.in=null;document.body.classList.remove("brdIn","brd-veh","brd-own");
   const c=I.root.localToWorld(new THREE.Vector3(xc,0,zc));heroSpawn(spot);const yaw=Math.atan2(spot.x-c.x,spot.z-c.z);HERO.g.rotation.y=HERO.yaw=yaw;/* камера — со стороны героини, лицом к машине: видно и её, и оставленную технику */HERO.cy=yaw+Math.PI*.82;HERO.camP=null;
   try{if(BRD.sel!=null&&WP.sel!==BRD.sel&&typeof wpSelect==="function")wpSelect(BRD.sel);}catch(e){}
-  $("res").textContent=`Героиня вышла из ${brdName(k)} и стоит рядом; машина осталась там, где её оставили. Оружие героини снова в руках.`;brdUI();}
+  $("res").textContent=`Персонаж вышла из ${brdName(k)} и стоит рядом; машина осталась там, где её оставили. Оружие персонажа снова в руках.`;brdUI();}
 /* машина-мишень после высадки остаётся там, где её оставили */
 function brdPark(){const P=BRD.park;if(!P||S.drive.on)return;if(!VEH||P.v!==VEH||!S.veh){BRD.park=null;return;}VEH.g.position.x=P.x;VEH.g.position.z=D+P.z;VEH.hd=P.hd;VEH.g.rotation.y=Math.PI+P.hd*Math.PI/180;}
 /* ---- клавиши: E — сесть рядом с машиной; F/Esc — выйти (E — тоже, если это место наводчика; у механика E — штатный поворот башни) ---- */
@@ -3793,9 +3793,9 @@ function brdHook(on){const ab=$("aimBtn");if(on){if(BRD.h0)return;BRD.h0={aim:ab
 /* посадка: своя машина отделяется от штатной «текущей», штатный режим строит машину-мишень на дальнем конце площадки */
 function brdArm(){if(BRD.my||!S.veh||!VEH)return;const M={V:VEH,VS,vt:S.vt,sw:false,g:S.g,a:S.a,vtSel:S.vt,dist:$("dist").value,dmin:$("dist").min,dstep:$("dist").step,vh0:S.vhead,tt:BRD.tgtT||"tank"};BRD_SW.forEach(k=>M[k]=S[k]);
   BRD.my=M;VEH=null;VS=null;S.vt=M.tt;S.mvx=0;S.vSpd=0;S.mvDir=1;S.vtur=0;S.vhead=180;vehBuild();vehReset();VEH.g.visible=true;
-  S.g=brdGunFor(M.vt);renderAmmo();try{$("gName").textContent=G().n;$("gTag").textContent=`${G().cal} мм · ${VT[M.vt].n.replace(/\s*\(.*$/,"")} героини`;renderStats();}catch(e){}
+  S.g=brdGunFor(M.vt);renderAmmo();try{$("gName").textContent=G().n;$("gTag").textContent=`${G().cal} мм · ${VT[M.vt].n.replace(/\s*\(.*$/,"")} персонажа`;renderStats();}catch(e){}
   $("dist").min="20";$("dist").step="1";brdHook(true);try{if($("vtype"))$("vtype").value=S.vt;vehUI();}catch(e){}
-  $("res").textContent=`Героиня в ${VT[M.vt].n}: стреляет её машина — ${G().n}, ${G().cal} мм (${ammoFor(G()).map(k=>roundName(k)).join(", ")}). Мишень — ${VT[S.vt].n} впереди (тип — в «Тип машины»). «Прицел» — вид наводчика.`;}
+  $("res").textContent=`Персонаж в ${VT[M.vt].n}: стреляет её машина — ${G().n}, ${G().cal} мм (${ammoFor(G()).map(k=>roundName(k)).join(", ")}). Мишень — ${VT[S.vt].n} впереди (тип — в «Тип машины»). «Прицел» — вид наводчика.`;}
 function brdDisarm(){const M=BRD.my;if(!M)return;if(M.sw)brdSwap();if(BRD.sight)brdSight(false);
   try{if(VEH&&VEH.g.parent)VEH.g.parent.remove(VEH.g);if(VEH&&VEH.tg&&VEH.tg.parent&&VEH.tg.parent!==VEH.b)VEH.tg.parent.remove(VEH.tg);}catch(e){}
   VEH=M.V;VS=M.VS;S.vt=M.vt;BRD_SW.forEach(k=>S[k]=M[k]);S.vhead=M.vh0;BRD.tgtT=BRD.lastT||M.tt;BRD.my=null;if(VEH)VEH.g.visible=!!S.veh;
@@ -3858,9 +3858,9 @@ function brdArmFree(re){if(BRD.my)return;brdModeHook();let P=re&&BRD.fp;const M=
     M.V.g.position.set(l.x,0,l.z);M.V.hd=M.hd;M.V.g.rotation.y=Math.PI+M.hd*Math.PI/180;tank.visible=false;BRD.platHid=true;}
   BRD.my=M;const d=S.drive;d.on=true;d.keys={};d.x=M.dx;d.z=M.dz;d.hd=M.hd;d.v=0;d.vp=0;
   if($("dpad"))$("dpad").hidden=false;if($("move")){M.mv=$("move").value;$("move").value="0";try{updMove();}catch(e){}$("move").disabled=true;}
-  brdHook(true);try{renderAmmo();$("gName").textContent=G().n;$("gTag").textContent=`${G().cal} мм · ${VT[M.vt].n.replace(/\s*\(.*$/,"")} героини`;}catch(e){}
+  brdHook(true);try{renderAmmo();$("gName").textContent=G().n;$("gTag").textContent=`${G().cal} мм · ${VT[M.vt].n.replace(/\s*\(.*$/,"")} персонажа`;}catch(e){}
   try{setView(2);brdChase(true);}catch(e){}
-  $("res").textContent=`Героиня за рычагами: ${VT[M.vt].n}. Вождение — ▲▼◀▶ (W/S/A/D), башня — ⟲ ⟳ (Q/E). Стреляет её машина — ${G().n}, ${G().cal} мм (${ammoFor(G()).map(k=>roundName(k)).join(", ")}). «Прицел» — вид наводчика. Машина таранит препятствия.`;}
+  $("res").textContent=`Персонаж за рычагами: ${VT[M.vt].n}. Вождение — ▲▼◀▶ (W/S/A/D), башня — ⟲ ⟳ (Q/E). Стреляет её машина — ${G().n}, ${G().cal} мм (${ammoFor(G()).map(k=>roundName(k)).join(", ")}). «Прицел» — вид наводчика. Машина таранит препятствия.`;}
 function brdDisarmFree(){const M=BRD.my;if(!M||!M.free)return;BRD.camP=null;if(M.sw)brdSwap();if(BRD.sight)brdSight(false);const d=S.drive;
   BRD.fp={V:M.V,VS:M.VS,vt:M.vt,x:d.x,z:d.z,hd:d.hd,vtur:M.vtur,plat:M.plat,g:S.g};
   M.V.g.position.x=d.x;M.V.g.position.z=D+d.z;M.V.hd=d.hd;M.V.g.rotation.y=Math.PI+d.hd*Math.PI/180;
@@ -4026,7 +4026,7 @@ function mchHit(src,cal,dist,from,big){const H=mchMine();if(!H||!H.V)return;cons
       if(V0.crewLost>=v.crew&&!V0.kill){V0.kill="crew";msgs.push("✖ экипаж своей машины выведен из строя");}}
     else{msgs.push(cal<20?"пули бьют по броне — не пробила":"броня выдержала");if(cal<20&&Math.random()<.08){V0.dmg.vis=1;msgs.push("разбит прибор наблюдения");}
       if(cal>=100&&Math.random()<.25){const c2=VT[S.vt].mods.filter(m=>m.k==="crew"&&!V0.dmg[m.id]);if(c2.length){const m=c2[(Math.random()*c2.length)|0];V0.dmg[m.id]="контузия";V0.crewLost++;msgs.push(`✖ ${m.n}: контузия от удара по броне`);}}}
-    if(!V0.kill&&$("mchAuto")&&$("mchAuto").checked&&!vehSmokeOn()){const s=vehDeploySmoke("машина героини под огнём");if(s)msgs.push(s);}});
+    if(!V0.kill&&$("mchAuto")&&$("mchAuto").checked&&!vehSmokeOn()){const s=vehDeploySmoke("машина персонажа под огнём");if(s)msgs.push(s);}});
   return{hit:true,txt:msgs.join("\n")};}
 function mchShooters(){const L=[];const T=mchTgt();
   if(S.veh&&T&&T.V&&T.V.g.visible&&T.V.g.parent&&T.VS&&!T.VS.kill&&!T.VS.fp&&!T.VS.mob_gun){const g=guns[brdGunFor(T.vt)]||{cal:30};const c=new THREE.Vector3();T.V.g.getWorldPosition(c);c.y+=(VT[T.vt].top||1.5)+.3;L.push({id:"veh",src:VT[T.vt].n.replace(/\s*\(.*$/,""),cal:g.cal||30,p:c,rl:(g.cal||30)>=100?7.5:(g.cal||30)>=20?1.6:1.2,V:T.V});}
@@ -4043,7 +4043,7 @@ if(!MCH.fireW){MCH.fireW=1;const _mF=fireOne;fireOne=function(){const M=BRD.my;i
   const why=mchAs(()=>VS.kill?"машина небоеспособна":VS.fp||VS.dmg.gun?"орудие повреждено":!vehCrewOk()?"экипаж выведен из строя":"");if(why){mchMsg(`Огонь невозможен: ${why}. «Ремонт и БК» — вернуть машину в строй.`);return;}
   const bk=mchBK(H.V,H.vt);if(bk<=0){mchMsg("Боекомплект израсходован. «Ремонт и БК» — пополнить.");return;}const n0=shots.length;_mF();const n=Math.max(0,shots.length-n0);if(n)MCH.bk.set(H.V,Math.max(0,bk-n));mchHud(true);};}
 if(!MCH.drvW){MCH.drvW=1;const _mD=driveTick;driveTick=function(dt){const d=S.drive;if(BRD.fStep&&MCH.dry&&d&&d.keys){const k=d.keys,u=k.up,dn=k.dn;k.up=k.dn=false;try{return _mD(dt);}finally{k.up=u;k.dn=dn;}}return _mD(dt);};}
-function mchSmoke(){const s=mchAs(()=>{if(!VS.smokeN)return"Дымовые гранаты закончились";const r=vehDeploySmoke("по команде героини");return r||"Завеса уже стоит или экипаж не может её поставить";});mchMsg(s||"");mchHud(true);}
+function mchSmoke(){const s=mchAs(()=>{if(!VS.smokeN)return"Дымовые гранаты закончились";const r=vehDeploySmoke("по команде персонажа");return r||"Завеса уже стоит или экипаж не может её поставить";});mchMsg(s||"");mchHud(true);}
 function mchRepair(){const H=mchMine();if(!H)return;mchAs(()=>{const ns=VS.smokeN,keep={hist:VS.hist};vehReset();VS.hist=keep.hist;});try{vehState();}catch(e){}MCH.bk.set(H.V,mchBK0(H.vt));MCH.fuel.set(H.V,mchFuel0(H.vt));MCH.dry=false;
   mchMsg(`Своя машина отремонтирована, экипаж заменён, БК ${mchBK0(H.vt)} и топливо ${mchFuel0(H.vt)} л пополнены (как после возвращения в парк).`);mchHud(true);}
 function mchCSS(){if($("mchCss"))return;const st=document.createElement("style");st.id="mchCss";st.textContent=`#mchHud{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:32;max-width:min(96vw,640px);
@@ -4056,7 +4056,7 @@ function mchEl(){if($("mchHud"))return;mchCSS();const h=document.createElement("
   document.body.appendChild(h);["pointerdown","touchstart"].forEach(ev=>h.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
   $("mchSmk").onclick=e=>{e.preventDefault();mchSmoke();};$("mchRep").onclick=e=>{e.preventDefault();mchRepair();};
   $("mchRF").onclick=e=>{e.preventDefault();MCH.rf=!MCH.rf;MCH.ppT={};$("mchRF").setAttribute("aria-pressed",MCH.rf);
-    const L=mchShooters();mchMsg(MCH.rf?(L.length?`Ответный огонь включён: по машине героини стреляют — ${L.length===1?L[0].src:L.length+" стрелков"}. Ход, дым, туман и дальность снижают вероятность попадания.`:"Ответный огонь включён: в этом режиме стрелять в ответ некому (лист брони на стойке) — сработает в «Бронемашине» и «Здании»."):"Ответный огонь выключен.");};}
+    const L=mchShooters();mchMsg(MCH.rf?(L.length?`Ответный огонь включён: по машине персонажа стреляют — ${L.length===1?L[0].src:L.length+" стрелков"}. Ход, дым, туман и дальность снижают вероятность попадания.`:"Ответный огонь включён: в этом режиме стрелять в ответ некому (лист брони на стойке) — сработает в «Бронемашине» и «Здании»."):"Ответный огонь выключен.");};}
 function mchHud(force){mchEl();const h=$("mchHud"),H=mchMine(),show=!!(H&&BRD.in&&H.V);h.hidden=!show;if(!show)return;MCH.hudT-=force?1e9:0;if(!force&&MCH.hudT>0)return;MCH.hudT=.25;
   const v=VT[H.vt],V0=H.VS||{},bk=mchBK(H.V,H.vt),fl=mchFl(H.V,H.vt);
   const st=V0.kill==="cat"?"уничтожена":V0.kill?"небоеспособна":(V0.mob&&V0.fp)?"обездвижена, орудие выведено":V0.mob?"обездвижена":V0.fp?"орудие выведено":V0.fire?"горит":V0.hits||V0.ramN?"боеспособна":"исправна";
@@ -4324,7 +4324,7 @@ function heroModel(){const G=new THREE.Group();
   [1,-1].forEach(s=>{const ft=leg[s].ft;rigid(shoeG,shoeM,ft,-s*.016,0,0);for(let i=0;i<4;i++)rigid(new THREE.BoxGeometry(.04,.004,.007),new THREE.MeshStandardMaterial({color:0xcfd2d6,roughness:.6}),ft,0,.03-i*.007,.045+i*.022).rotation.x=-.45;});
   /* подпись */
   const c=document.createElement("canvas");c.width=256;c.height=64;const x=c.getContext("2d");x.font="600 34px 'UI Mono', monospace";x.textAlign="center";x.textBaseline="middle";
-  x.fillStyle="rgba(10,14,10,.62)";x.fillRect(18,8,220,48);x.strokeStyle="#ffffff";x.lineWidth=3;x.strokeRect(18,8,220,48);x.fillStyle="#ffffff";x.fillText("Героиня",128,33);
+  x.fillStyle="rgba(10,14,10,.62)";x.fillRect(18,8,220,48);x.strokeStyle="#ffffff";x.lineWidth=3;x.strokeRect(18,8,220,48);x.fillStyle="#ffffff";x.fillText("Персонаж",128,33);
   const tx=new THREE.CanvasTexture(c);if(THREE.sRGBEncoding!==undefined)tx.encoding=THREE.sRGBEncoding;
   const lb=new THREE.Mesh(new THREE.PlaneGeometry(.48,.12),new THREE.MeshBasicMaterial({map:tx,depthTest:false,depthWrite:false,transparent:true,toneMapped:false}));lb.position.y=1.98;lb.renderOrder=5;lb.raycast=()=>{};G.add(lb);
   G.userData={B:{hips,spine,chest,neck,head,hairM,hairL,coatL,coatR,coatB},arm,leg,lb,skel,sp:{hm:0,hmv:0,hl:0,hlv:0,cb:0,cl:0,cr:0}};return G;}
@@ -4351,7 +4351,7 @@ function heroUI(){const h=$("heroHud");if(!h)return;h.hidden=!(HERO.on||HERO.pla
   $("heroBtn").setAttribute("aria-pressed",HERO.on||HERO.place);$("hRun").setAttribute("aria-pressed",HERO.run);try{wpUI();}catch(e){}["heroJoy","hRun","hJump","hCam"].forEach(i=>{if($(i))$(i).hidden=!HERO.on;});}
 function heroOn(on){const was=HERO.on;HERO.on=!!on;HERO.keys={};HERO.joy.x=HERO.joy.y=0;
   if(on&&!was){HERO.save={p:camera.position.clone(),t:controls?controls.target.clone():null};if(controls)controls.enabled=false;HERO.cy=HERO.yaw;HERO.camP=null;
-    $("res").textContent="Героиня на месте. "+(matchMedia&&matchMedia("(pointer:coarse)").matches?"Джойстик слева — идти, перетаскивание справа — камера, кнопки «Бег» и «Прыжок».":"WASD — идти, Shift — бег, Пробел — прыжок, мышь с зажатой кнопкой — камера, колесо — дальше/ближе, Esc — выход.");}
+    $("res").textContent="Персонаж на месте. "+(matchMedia&&matchMedia("(pointer:coarse)").matches?"Джойстик слева — идти, перетаскивание справа — камера, кнопки «Бег» и «Прыжок».":"WASD — идти, Shift — бег, Пробел — прыжок, мышь с зажатой кнопкой — камера, колесо — дальше/ближе, Esc — выход.");}
   if(!on&&was){try{WP.aim=false;WP.trig=false;WP.aimK=0;if(WP.fov0!=null){camera.fov=WP.fov0;camera.updateProjectionMatrix();WP.fov0=null;}}catch(e){}if(controls){controls.enabled=true;if(HERO.g)controls.target.copy(HERO.g.position).add(new THREE.Vector3(0,1,0));controls.update();}}
   heroUI();}
 function heroExit(){HERO.place=false;heroOn(false);if(HERO.g)HERO.g.visible=true;}
@@ -4560,7 +4560,7 @@ function heroWpnTick(dt){const H=HERO;if(!H.g)return;const U=H.g.userData,w=WPN[
 
 /* интерфейс: кнопка в доке, панель с джойстиком и кнопками, клавиатура, мышь */
 try{(function(){const modes=document.querySelector(".modes");if(!modes)return;const b=document.createElement("button");b.id="heroBtn";b.className="mode";b.setAttribute("aria-pressed","false");
-  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.6"/><path d="M12 8v7M8 11l4-2 4 2M9.5 21l2.5-6 2.5 6"/></svg><span>Героиня</span>';const tk=$("taskBtn");modes.insertBefore(b,tk||null);
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.6"/><path d="M12 8v7M8 11l4-2 4 2M9.5 21l2.5-6 2.5 6"/></svg><span>Персонаж</span>';const tk=$("taskBtn");modes.insertBefore(b,tk||null);
   const st=document.createElement("style");st.textContent=`#heroHud{position:fixed;inset:0;z-index:30;pointer-events:none;font-family:var(--mono,monospace)}#heroHud[hidden]{display:none!important}
 #heroHud .hb{pointer-events:auto;min-width:64px;height:52px;padding:0 12px;border-radius:14px;border:1px solid rgba(255,91,141,.55);background:rgba(16,14,22,.72);color:#ffe6f0;font:600 13px var(--mono,monospace);letter-spacing:.04em;touch-action:none;user-select:none;-webkit-user-select:none}
 #heroHud .hb[aria-pressed="true"]{background:rgba(255,91,141,.42);color:#fff}#heroTop{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:flex;gap:8px}
@@ -4570,8 +4570,8 @@ try{(function(){const modes=document.querySelector(".modes");if(!modes)return;co
 #heroAct{position:absolute;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;align-items:flex-end}
 #heroAct .hb{width:84px;height:62px}body.heroOn .dock,body.heroOn .rail,body.heroOn #logCard,body.heroOn .hud.bottom>.sheet{visibility:hidden!important}
 @media (hover:hover) and (pointer:fine){#heroJoy{display:none}#heroAct{display:none}}`;document.head.appendChild(st);
-  const h=document.createElement("div");h.id="heroHud";h.hidden=true;h.innerHTML='<div id="heroTop"><button class="hb" id="hPlace">Поставить</button><button class="hb" id="hHere">Сюда</button><button class="hb" id="hExit">Выход</button></div><div id="heroPlaceTxt">Коснитесь земли, чтобы поставить героиню, или нажмите «Сюда»</div><div id="heroJoy"><i></i></div><div id="heroAct"><button class="hb" id="hCam" hidden title="Ближе / дальше">Камера</button><button class="hb" id="hJump">Прыжок</button><button class="hb" id="hRun" aria-pressed="false">Бег</button></div>';document.body.appendChild(h);
-  b.onclick=()=>{if(HERO.on||HERO.place){heroExit();return;}HERO.place=true;try{if(typeof closeSheet==="function")closeSheet();}catch(e){}heroUI();$("res").textContent="Коснитесь земли, чтобы поставить героиню.";};
+  const h=document.createElement("div");h.id="heroHud";h.hidden=true;h.innerHTML='<div id="heroTop"><button class="hb" id="hPlace">Поставить</button><button class="hb" id="hHere">Сюда</button><button class="hb" id="hExit">Выход</button></div><div id="heroPlaceTxt">Коснитесь земли, чтобы поставить персонажа, или нажмите «Сюда»</div><div id="heroJoy"><i></i></div><div id="heroAct"><button class="hb" id="hCam" hidden title="Ближе / дальше">Камера</button><button class="hb" id="hJump">Прыжок</button><button class="hb" id="hRun" aria-pressed="false">Бег</button></div>';document.body.appendChild(h);
+  b.onclick=()=>{if(HERO.on||HERO.place){heroExit();return;}HERO.place=true;try{if(typeof closeSheet==="function")closeSheet();}catch(e){}heroUI();$("res").textContent="Коснитесь земли, чтобы поставить персонажа.";};
   $("hExit").onclick=heroExit;$("hHere").onclick=()=>{heroSpawn(HERO.on&&HERO.g?HERO.g.position.clone():heroDefault());};$("hPlace").onclick=()=>{HERO.place=true;if(HERO.on)heroOn(false);heroUI();};
   $("hCam").addEventListener("pointerdown",e=>{HERO.cd=HERO.cd<3?4.6:2.2;e.preventDefault();});$("hJump").addEventListener("pointerdown",e=>{HERO.jumpQ=true;e.preventDefault();});$("hRun").addEventListener("pointerdown",e=>{HERO.run=!HERO.run;heroUI();e.preventDefault();});
   /* джойстик */
@@ -4606,7 +4606,7 @@ try{(function(){const top=$("heroTop"),hud=$("heroHud");if(!top||!hud)return;
 #heroAct2{position:absolute;right:calc(max(18px,env(safe-area-inset-right,0px)) + 96px);bottom:calc(30px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;align-items:flex-end}
 #heroAct2 .hb{width:84px;height:62px}#heroAct2 #hFire{height:84px;border-radius:50%;width:84px;background:rgba(200,40,60,.55);font-size:14px}
 @media (hover:hover) and (pointer:fine){#heroAct2{display:none}}@media (max-width:440px){#heroTop{gap:6px}#heroTop .hb{min-width:0;height:44px;padding:0 9px;font-size:11.5px}#heroWpn{top:calc(62px + env(safe-area-inset-top,0px))}}`;document.head.appendChild(st);
-  hud.insertAdjacentHTML("beforeend",'<div id="heroWpn" hidden></div><div id="heroXh" hidden><i></i></div><div id="heroPick" hidden><div class="t">Оружие героини</div>'+WPN.map((w,i)=>`<button data-w="${i}" aria-pressed="false"><b>${i+1}. ${w.name}</b><span>${w.ttx}${w.len?" · длина "+w.len+" · масса "+w.mass:""}</span></button>`).join("")+
+  hud.insertAdjacentHTML("beforeend",'<div id="heroWpn" hidden></div><div id="heroXh" hidden><i></i></div><div id="heroPick" hidden><div class="t">Оружие персонажа</div>'+WPN.map((w,i)=>`<button data-w="${i}" aria-pressed="false"><b>${i+1}. ${w.name}</b><span>${w.ttx}${w.len?" · длина "+w.len+" · масса "+w.mass:""}</span></button>`).join("")+
     '</div><div id="heroAct2"><button class="hb" id="hAim" hidden aria-pressed="false">Прицел</button><button class="hb" id="hRel" hidden>Перезар.</button><button class="hb" id="hFire" hidden>Огонь</button></div>');
   wb.onclick=()=>{const p=$("heroPick");p.hidden=!p.hidden;wpUI();};
   document.querySelectorAll("#heroPick button[data-w]").forEach(b=>b.onclick=()=>{wpSelect(+b.dataset.w);$("heroPick").hidden=true;});
@@ -5278,7 +5278,7 @@ function postInit(){try{if(!renderer.capabilities||!renderer.capabilities.isWebG
   const SM=(u,f)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:V,fragmentShader:f,depthTest:false,depthWrite:false});
   const bright=SM({t:{value:null},th:{value:1.05}},"uniform sampler2D t;uniform float th;varying vec2 vUv;vec3 sn(vec3 v){return(v==v)?min(max(v,vec3(0.)),vec3(60.)):vec3(0.);}void main(){vec3 c=sn(texture2D(t,vUv).rgb);float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor=vec4(c*smoothstep(th,th*2.2,l),1.);}");
   const blur=SM({t:{value:null},d:{value:new THREE.Vector2()}},"uniform sampler2D t;uniform vec2 d;varying vec2 vUv;void main(){vec3 c=texture2D(t,vUv).rgb*.227;c+=(texture2D(t,vUv+d*1.385).rgb+texture2D(t,vUv-d*1.385).rgb)*.316;c+=(texture2D(t,vUv+d*3.231).rgb+texture2D(t,vUv-d*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}");
-  const comp=SM({uV43:{value:1},t:{value:null},px:{value:new THREE.Vector2(1/sz.x,1/sz.y)},sh:{value:.32},b1:{value:null},b2:{value:null},s:{value:.55},ex:{value:1},gr:{value:0},asp:{value:1},al:{value:null},key:{value:.18},aeMin:{value:.75},aeMax:{value:2.8},aeOn:{value:0},sw:{value:[new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4()]},hz:{value:[new THREE.Vector4(0,0,1,0),new THREE.Vector4(0,0,1,0)]},tm:{value:0}},`uniform sampler2D t,b1,b2,al;uniform float s,ex,gr,asp,key,aeMin,aeMax,aeOn,sh,tm;uniform vec2 px;uniform vec4 sw[4];uniform vec4 hz[2];varying vec2 vUv;
+  const comp=SM({uV43:{value:1},t:{value:null},px:{value:new THREE.Vector2(1/sz.x,1/sz.y)},sh:{value:.32},b1:{value:null},b2:{value:null},s:{value:.55},ex:{value:1},gr:{value:0},asp:{value:1},al:{value:null},key:{value:.18},aeMin:{value:.75},aeMax:{value:2.8},aeOn:{value:0},sw:{value:[new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4()]},hz:{value:[new THREE.Vector4(0,0,1,0),new THREE.Vector4(0,0,1,0)]},tm:{value:0}},`uniform float uV43;uniform sampler2D t,b1,b2,al;uniform float s,ex,gr,asp,key,aeMin,aeMax,aeOn,sh,tm;uniform vec2 px;uniform vec4 sw[4];uniform vec4 hz[2];varying vec2 vUv;
     vec3 sn(vec3 v){return(v==v)?min(max(v,vec3(0.)),vec3(60.)):vec3(0.);}
     vec3 gRrt(vec3 v){vec3 a=v*(v+.0245786)-.000090537;vec3 b=v*(.983729*v+.4329510)+.238081;return a/b;}
     vec3 gAces(vec3 c){const mat3 i=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777);const mat3 o=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);c=i*c;c=gRrt(c);return clamp(o*c,0.,1.);}
@@ -10860,7 +10860,7 @@ function raidDone(sh,kind){const R=sh&&sh.raid;if(!R||sh.raidDone)return;sh.raid
 function raidUI(){if(!$("raidList"))return;raidRender();$("raidGo").onclick=raidGo;$("raidClr").onclick=()=>{RAID.q={};raidRender();};}
 try{raidUI();}catch(e){console.error(e);}
 
-const ANX_BB_IMG="textures/bld/billboard.jpg";
+const ANX_BB_IMG="textures/logo/vitb_logo.webp";/* v43: вместо баннера с женщиной — логотип VitB Company Holding */
 /* ===== v72: здание через дорогу — двухэтажный кирпичный дом с арочными окнами, стеклянная надстройка на крыше, кафе и банкетный зал =====
    По фото: красный кирпич, высокие окна с полуциркульным верхом, у входа — двор-стоянка с брусчаткой; крыша плоская с остеклённой галереей,
    над восточным крылом — двускатная кровля из красного металла; внутри — колонны из белёного кирпича, тёмный дощатый пол,
@@ -10975,13 +10975,13 @@ function anxBillboard(){const g=new THREE.Group();g.userData.decor=true;g.positi
     [-1,1].forEach(sx=>add(new THREE.BoxGeometry(.12,FH+.48,.12),st,sx*(FW/2+.2),CY,z));});
   add(new THREE.BoxGeometry(FW+.4,.06,.9),st,0,4.05,.55);for(let x=-FW/2;x<=FW/2+.01;x+=FW/6)add(new THREE.BoxGeometry(.03,1,.03),st,x,4.55,.97);add(new THREE.BoxGeometry(FW+.06,.04,.04),st,0,5.04,.97);
   for(const sx of[-FW/4,FW/4])[-1,1].forEach(sz=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,.5,8),st);l.position.set(sx,TOP+.4,sz*.5);l.rotation.x=sz*.6;g.add(l);const h=new THREE.Mesh(new THREE.BoxGeometry(.3,.12,.18),new THREE.MeshBasicMaterial({color:0xfff6dc}));h.position.set(sx,TOP+.65,sz*.7);g.add(h);});
-  const CW=1536,CH=2048,cv=document.createElement("canvas");cv.width=CW;cv.height=CH;const c=cv.getContext("2d");c.fillStyle="#111";c.fillRect(0,0,CW,CH);
+  const CW=1536,CH=2048,cv=document.createElement("canvas");cv.width=CW;cv.height=CH;const c=cv.getContext("2d");c.fillStyle="#ffffff";c.fillRect(0,0,CW,CH);
   const tex=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding!==undefined)tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;
   const img=new Image();img.onload=()=>{const W=img.width,H=img.height;
     /* поля: та же фотография, растянутая на всё полотно и размытая (через уменьшение — работает и на старых телефонах), притемнённая */
     const sm=document.createElement("canvas");sm.width=24;sm.height=32;const s2=sm.getContext("2d"),k=Math.max(24/W,32/H);s2.drawImage(img,(24-W*k)/2,(32-H*k)/2,W*k,H*k);
-    c.imageSmoothingEnabled=true;c.drawImage(sm,0,0,CW,CH);c.fillStyle="rgba(0,0,0,.35)";c.fillRect(0,0,CW,CH);
-    const kk=Math.min(CW/W,CH/H),w=W*kk,h=H*kk;c.drawImage(img,(CW-w)/2,(CH-h)/2,w,h);tex.needsUpdate=true;};img.src=ANX_BB_IMG;
+    c.fillStyle="#ffffff";c.fillRect(0,0,CW,CH);
+    const kk=Math.min(CW/W,CH/H)*.92,w=W*kk,h=H*kk;c.drawImage(img,(CW-w)/2,(CH-h)/2,w,h);tex.needsUpdate=true;};img.src=ANX_BB_IMG;
   const face=new THREE.MeshStandardMaterial({map:tex,roughness:.55,metalness:0,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.18});
   [1,-1].forEach(sd=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(FW,FH),face);m.position.set(0,CY,sd*.26);if(sd<0)m.rotation.y=Math.PI;m.raycast=()=>{};g.add(m);});}
 function anxTick(){if(!BLD)return;
@@ -11019,16 +11019,16 @@ function vcPalm(g,x,y,h,s){g.save();g.strokeStyle=g.fillStyle="#14051f";g.lineCa
   g.restore();}
 function vcText(g,txt,x,y,px,col,glow){g.save();g.font=`italic 900 ${px}px 'Arial Black', Arial, Helvetica, sans-serif`;g.textAlign="center";g.textBaseline="middle";
   g.shadowColor=glow;g.shadowBlur=px*.35;g.lineWidth=px*.09;g.strokeStyle=glow;g.strokeText(txt,x,y);g.shadowBlur=px*.15;g.fillStyle=col;g.fillText(txt,x,y);g.restore();}
-function vcFlagCanvas(){const c=document.createElement("canvas");c.width=512;c.height=320;const g=c.getContext("2d");
-  vcPaint(g,512,320,{hz:.76,sr:.34,sx:.5,palms:[[.08,.52,1],[.18,.4,1],[.92,.55,-1]]});
-  vcText(g,"VICE",256,108,112,"#ffffff","#ff3fc8");vcText(g,"CITY",256,190,64,"#e9fbff","#2fe6ff");return c;}
-function vcPatchCanvas(){const c=document.createElement("canvas");c.width=256;c.height=256;const g=c.getContext("2d");
-  const sh=()=>{g.beginPath();g.moveTo(128,8);g.lineTo(236,48);g.lineTo(226,150);g.quadraticCurveTo(200,220,128,250);g.quadraticCurveTo(56,220,30,150);g.lineTo(20,48);g.closePath();};
-  g.save();sh();g.clip();vcPaint(g,256,256,{hz:.7,sr:.3,sx:.5,palms:[[.2,.5,1],[.84,.44,-1]]});g.restore();
-  sh();g.lineWidth=12;g.strokeStyle="#ff3fc8";g.shadowColor="#ff3fc8";g.shadowBlur=10;g.stroke();g.shadowBlur=0;g.lineWidth=4;g.strokeStyle="#ffe6fb";g.stroke();
-  vcText(g,"VICE",128,92,70,"#ffffff","#ff3fc8");vcText(g,"CITY",128,150,44,"#e9fbff","#2fe6ff");return c;}
-function pplTex(){if(PPL.tex)return PPL.tex;const t=new THREE.CanvasTexture(vcPatchCanvas());if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PPL.tex=t;return t;}
-function pplFlagTex(){if(PPL.ft)return PPL.ft;const t=new THREE.CanvasTexture(vcFlagCanvas());if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PPL.ft=t;return t;}
+/* v43: флаги и нашивки — логотип VitB Company Holding (вместо прежней картинки Vice City) */
+var VITB={img:null,q:[]};
+function vitbLogo(fn){if(VITB.img){fn(VITB.img);return;}VITB.q.push(fn);if(VITB.ld)return;VITB.ld=1;const im=new Image();im.onload=()=>{VITB.img=im;VITB.q.splice(0).forEach(f=>{try{f(im);}catch(e){console.error(e);}});};im.src="textures/logo/vitb_logo.webp";}
+function vitbDraw(g,W,H,im){g.fillStyle="#ffffff";g.fillRect(0,0,W,H);if(!im)return;const k=Math.min(W/im.width,H/im.height)*.9,w=im.width*k,h=im.height*k;g.drawImage(im,(W-w)/2,(H-h)/2,w,h);}
+function vcFlagCanvas(){const c=document.createElement("canvas");c.width=512;c.height=320;const g=c.getContext("2d");vitbDraw(g,512,320,VITB.img);
+  if(!VITB.img)vitbLogo(im=>{vitbDraw(g,512,320,im);c.texs&&c.texs.forEach(t=>t.needsUpdate=true);});return c;}
+function vcPatchCanvas(){const c=document.createElement("canvas");c.width=256;c.height=256;const g=c.getContext("2d");vitbDraw(g,256,256,VITB.img);
+  if(!VITB.img)vitbLogo(im=>{vitbDraw(g,256,256,im);c.texs&&c.texs.forEach(t=>t.needsUpdate=true);});return c;}
+function pplTex(){if(PPL.tex)return PPL.tex;const cv0=vcPatchCanvas();const t=new THREE.CanvasTexture(cv0);(cv0.texs=cv0.texs||[]).push(t);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PPL.tex=t;return t;}
+function pplFlagTex(){if(PPL.ft)return PPL.ft;const cv1=vcFlagCanvas();const t=new THREE.CanvasTexture(cv1);(cv1.texs=cv1.texs||[]).push(t);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PPL.ft=t;return t;}
 /* флаги Vice City на флагштоках у фасадов: полотнище 1,8 × 1,125 м колышется по ветру */
 const VCF=[];
 function vcFlags(){if(!BLD)return;const g=new THREE.Group();g.userData.decor=true;BLD.g.add(g);
@@ -11769,7 +11769,7 @@ function v43Init(){try{
      float r=rad/z*300.;r=clamp(r,2.,48.);float occ=0.;float a0=hsh(vUv*917.)*6.2831;
      for(int i=0;i<12;i++){float a=a0+float(i)*2.39996;float rr=r*(.25+.75*float(i)/11.);vec2 o=vec2(cos(a),sin(a))*rr*px;
        float zs=lz(vUv+o);float dz=z-zs;float w=smoothstep(0.,.04*z*.1+.02,dz)*(1.-smoothstep(.6,2.2,dz));occ+=w;}
-     occ/=12.;float ao=1.-k*occ;ao=mix(ao,1.,smoothstep(far*.25,far*.6,z));
+     occ/=12.;float ao=max(.55,1.-k*occ);ao=mix(ao,1.,smoothstep(far*.25,far*.6,z));
      gl_FragColor=vec4(c*ao,1.);}`});
   V43R.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);V43R.sc=new THREE.Scene();V43R.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),V43R.mat);V43R.quad.frustumCulled=false;V43R.sc.add(V43R.quad);
 }catch(e){V43R.dt=null;console.warn("v43 ssao",e);}}
@@ -11813,6 +11813,41 @@ function v43Btn(){if(document.getElementById("v43Q"))return;const b=document.cre
   let q="high";try{q=localStorage.getItem("rl_gfx")||(MOBILE&&(navigator.hardwareConcurrency||4)<=4?"normal":"high");}catch(e){}
   v43Quality(q);}
 try{v43Init();v43Btn();}catch(e){console.warn("v43",e);}
+
+/* ===== v43: вместо прежнего облика — обычный человек в повседневной одежде (джинсы, нейтральная куртка, обычные волосы).
+   Старая модель остаётся в коде: флаг V43_OLD_LOOK=true возвращает её. Скелет, анимации, оружие, посадка — те же. ===== */
+var V43_OLD_LOOK=false;
+function v43Person(G){const U=G.userData,B=U.B,arm=U.arm,leg=U.leg;
+  G.traverse(o=>{if((o.isMesh||o.isSkinnedMesh)&&o!==U.lb)o.visible=false;});
+  const M=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.85:r,metalness:m||0});
+  const skin=M(0xc9967a,.7),jacket=M(0x3d4654,.8),shirt=M(0x6b7078,.9),jeans=M(0x2f4468,.92),shoe=M(0x2a2420,.6),hair=M(0x3a2a1e,.8),belt=M(0x1d1a17,.6);
+  const add=(par,geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;o.raycast=()=>{};par.add(o);return o;};
+  const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10);
+  /* таз и ноги */
+  add(B.hips,new THREE.BoxGeometry(.34,.2,.22),jeans,0,-.02,0);
+  add(B.hips,new THREE.BoxGeometry(.35,.035,.23),belt,0,.085,0);
+  [1,-1].forEach(s=>{const L=leg[s];
+    add(L.th,cap(.085,.26),jeans,0,-.2,0);add(L.kn,cap(.07,.24),jeans,0,-.19,0);
+    const sh=add(L.ft,new THREE.BoxGeometry(.1,.07,.26),shoe,-s*.012,-.035,.06);});
+  /* корпус: куртка, ворот рубашки */
+  add(B.spine,new THREE.BoxGeometry(.36,.2,.23),jacket,0,.06,0);
+  add(B.chest,new THREE.BoxGeometry(.4,.3,.25),jacket,0,.1,0);
+  add(B.chest,new THREE.BoxGeometry(.1,.12,.02),shirt,0,.2,.125);
+  add(B.chest,new THREE.BoxGeometry(.012,.3,.005),M(0x22262c,.5),0,.08,.127);
+  /* руки */
+  [1,-1].forEach(s=>{const A=arm[s];
+    add(A.sh,new THREE.SphereGeometry(.075,10,8),jacket,0,0,0);
+    add(A.sh,cap(.06,.16),jacket,0,-.14,0);add(A.el,cap(.052,.14),jacket,0,-.12,0);
+    add(A.hd,new THREE.SphereGeometry(.045,10,8),skin,0,-.05,0);});
+  /* шея и голова */
+  add(B.neck,new THREE.CylinderGeometry(.05,.06,.1,10),skin,0,.02,0);
+  const hd=add(B.head,new THREE.SphereGeometry(.105,18,14),skin,0,.075,.005);hd.scale.set(.92,1.12,.98);
+  const hr=add(B.head,new THREE.SphereGeometry(.112,18,12,0,Math.PI*2,0,Math.PI*.55),hair,0,.085,-.005);hr.scale.set(.95,1.1,1.0);
+  add(B.head,new THREE.BoxGeometry(.19,.05,.06),hair,0,.1,-.075);
+  [-1,1].forEach(s=>{add(B.head,new THREE.SphereGeometry(.012,8,6),M(0x2b2520,.4),s*.038,.085,.1);});
+  add(B.head,new THREE.BoxGeometry(.03,.012,.01),M(0xa8705c,.6),0,.035,.108);
+  G.userData.v43=true;}
+const _v43HM=heroModel;heroModel=function(){const G=_v43HM();if(!V43_OLD_LOOK)try{v43Person(G);}catch(e){console.error("v43 person",e);}return G;};
 </script>
 <div id="loadMsg" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#e9e2c4;font:600 14px system-ui;background:rgba(20,22,16,.8);padding:10px 16px;border-radius:12px;z-index:50">Загрузка текстур…</div>
 <script>
