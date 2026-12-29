@@ -4100,9 +4100,12 @@ function solShell(o,d,p,cal,he){if(!SOL.L.length)return"";const h=solRay(o,d,o.d
   if(h&&h.dist<=o.distanceTo(p)+.5){const P=h.P;if(!P.st){P.st=1;P.fall=0;P.ax=d.z<0?1:-1;msg=`Снаряд попал в бойца (${h.zone[1]}) — убит.`;}return msg;}
   const R0=he?Math.max(3,cal/12):cal>=20?1.2:.3;let k=0;SOL.L.forEach(P=>{if(P.st)return;const c=new THREE.Vector3();P.m.getWorldPosition(c);c.y+=1;const dd=c.distanceTo(p);if(dd<R0||(he&&dd<R0*2&&Math.random()<(R0*2-dd)/R0*.5)){P.st=1;P.fall=0;k++;}});
   return k?`${he?"Осколки разрыва":"Снаряд"}: поражено бойцов рядом — ${k}.`:"";}
-if(!SOL.sW){SOL.sW=1;const _sHT=heroTick;heroTick=function(dt){const watch=SOL.L.length?shots.filter(s=>!s.solD&&s.to&&s.from).map(s=>[s,s.from.clone(),s.to.clone(),s.a]):[];
-  _sHT(dt);watch.forEach(([s,o,p,a])=>{if(shots.includes(s))return;s.solD=1;if(o.distanceTo(p)<1)return;
-    try{const d=p.clone().sub(o).normalize();const he=!!(a&&(a.type==="he"||a.k==="he"));const m=solShell(o,d,p,(G().cal||30),he);if(m&&!S.lock)$("res").textContent+="\n"+m;}catch(e){if(!SOL.er2){SOL.er2=1;console.error(e);}}});
+if(!SOL.fW){SOL.fW=1;SOL.pend=[];const _sF=fireOne;fireOne=function(){const n0=shots.length;_sF();if(shots.length>n0){const s=shots[shots.length-1];if(s&&s.to&&s.from)SOL.pend.push({s,o:s.from.clone(),a:s.a,p:null});}};}
+if(!SOL.sW){SOL.sW=1;const _sHT=heroTick;heroTick=function(dt){_sHT(dt);
+  if(SOL.pend.length){SOL.pend=SOL.pend.filter(w=>{const s=w.s;if(shots.includes(s)){if(s.tr&&s.tr.position)w.p=s.tr.position.clone();return true;}
+    if(!SOL.L.length)return false;const p=s.to?s.to.clone():w.p;if(!p||w.o.distanceTo(p)<1)return false;
+    try{const d=p.clone().sub(w.o).normalize();const he=!!(w.a&&(w.a.type==="he"||w.a.k==="he"));const m=solShell(w.o,d,p,(G().cal||30),he);if(m&&!S.lock)$("res").textContent+="\n"+m;}catch(e){if(!SOL.er2){SOL.er2=1;console.error(e);}}
+    return false;});}
   try{solTick(dt);}catch(e){if(!SOL.er3){SOL.er3=1;console.error(e);}}};}
 /* таран бойцов SOL */
 if(!SOL.rW){SOL.rW=1;const _sR=brdRam;brdRam=function(dt,px,pz){_sR(dt,px,pz);if(!SOL.L.length)return;const d=S.drive;if(!d||!d.on||Math.abs(d.v||0)<.25)return;const V=VEH;if(!V)return;
