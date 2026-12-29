@@ -916,7 +916,7 @@ const D=80, AXIS=2.25;
 
 /* --- сцена --- */
 const app=$("app");
-const MOBILE=(()=>{try{return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"");}catch(e){return false;}})();
+const MOBILE=(()=>{try{return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"")||(typeof matchMedia==="function"&&matchMedia("(pointer:coarse)").matches&&Math.min(screen.width||999,innerWidth||999)<=820);}catch(e){return false;}})();
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});}
 catch(e){console.error(e);document.body.insertAdjacentHTML("beforeend",'<div id="noGL" role="alert" style="position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;text-align:center;color:#eee;font:16px system-ui;background:#111">Нужен WebGL: включите аппаратное ускорение или откройте игру в другом браузере</div>');throw e;}
