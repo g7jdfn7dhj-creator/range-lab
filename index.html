@@ -10860,7 +10860,7 @@ function raidDone(sh,kind){const R=sh&&sh.raid;if(!R||sh.raidDone)return;sh.raid
 function raidUI(){if(!$("raidList"))return;raidRender();$("raidGo").onclick=raidGo;$("raidClr").onclick=()=>{RAID.q={};raidRender();};}
 try{raidUI();}catch(e){console.error(e);}
 
-const ANX_BB_IMG="textures/logo/vitb_logo.webp";/* v43: вместо баннера с женщиной — логотип VitB Company Holding */
+/* v43: щит у дороги — чистое белое полотно без изображений и надписей */
 /* ===== v72: здание через дорогу — двухэтажный кирпичный дом с арочными окнами, стеклянная надстройка на крыше, кафе и банкетный зал =====
    По фото: красный кирпич, высокие окна с полуциркульным верхом, у входа — двор-стоянка с брусчаткой; крыша плоская с остеклённой галереей,
    над восточным крылом — двускатная кровля из красного металла; внутри — колонны из белёного кирпича, тёмный дощатый пол,
@@ -10977,11 +10977,6 @@ function anxBillboard(){const g=new THREE.Group();g.userData.decor=true;g.positi
   for(const sx of[-FW/4,FW/4])[-1,1].forEach(sz=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,.5,8),st);l.position.set(sx,TOP+.4,sz*.5);l.rotation.x=sz*.6;g.add(l);const h=new THREE.Mesh(new THREE.BoxGeometry(.3,.12,.18),new THREE.MeshBasicMaterial({color:0xfff6dc}));h.position.set(sx,TOP+.65,sz*.7);g.add(h);});
   const CW=1536,CH=2048,cv=document.createElement("canvas");cv.width=CW;cv.height=CH;const c=cv.getContext("2d");c.fillStyle="#ffffff";c.fillRect(0,0,CW,CH);
   const tex=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding!==undefined)tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;
-  const img=new Image();img.onload=()=>{const W=img.width,H=img.height;
-    /* поля: та же фотография, растянутая на всё полотно и размытая (через уменьшение — работает и на старых телефонах), притемнённая */
-    const sm=document.createElement("canvas");sm.width=24;sm.height=32;const s2=sm.getContext("2d"),k=Math.max(24/W,32/H);s2.drawImage(img,(24-W*k)/2,(32-H*k)/2,W*k,H*k);
-    c.fillStyle="#ffffff";c.fillRect(0,0,CW,CH);
-    const kk=Math.min(CW/W,CH/H)*.92,w=W*kk,h=H*kk;c.drawImage(img,(CW-w)/2,(CH-h)/2,w,h);tex.needsUpdate=true;};img.src=ANX_BB_IMG;
   const face=new THREE.MeshStandardMaterial({map:tex,roughness:.55,metalness:0,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.18});
   [1,-1].forEach(sd=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(FW,FH),face);m.position.set(0,CY,sd*.26);if(sd<0)m.rotation.y=Math.PI;m.raycast=()=>{};g.add(m);});}
 function anxTick(){if(!BLD)return;
@@ -11004,35 +10999,18 @@ try{_anxAims.forEach(a=>{if(!B_AIMS.some(b=>b[0]===a[0]))B_AIMS.push(a);});const
    Стоят группами и патрулируют. Поражение — по разрыву: зона сплошного поражения осколками и волной R≈5·W^0,4 м (W — масса ВВ, кг),
    ранение — до 2R; упавшие остаются лежать. Без натурализма: фигурка просто падает. */
 const PPL={L:[],tex:null,log:0};
-/* Vice City: закат, пальмы, неоновая надпись — для флагов и нашивок бойцов (оригинальный рисунок) */
-function vcPaint(g,W,H,o){o=o||{};const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#1b0a3c");bg.addColorStop(.35,"#5a1a7a");bg.addColorStop(.62,"#e8367f");bg.addColorStop(.8,"#ff7a45");bg.addColorStop(1,"#ffb347");
-  g.fillStyle=bg;g.fillRect(0,0,W,H);const hz=H*(o.hz||.74),r=Math.min(W,H)*(o.sr||.3),sx=W*(o.sx||.5);
-  const sg=g.createLinearGradient(0,hz-r,0,hz);sg.addColorStop(0,"#fff27a");sg.addColorStop(.55,"#ffb03d");sg.addColorStop(1,"#ff3d8b");g.fillStyle=sg;g.beginPath();g.arc(sx,hz,r,Math.PI,0);g.fill();
-  g.fillStyle=bg;for(let i=0;i<5;i++){const y=hz-r*(.08+i*.17),hh=r*(.025+i*.012);g.fillRect(sx-r,y-hh,2*r,hh*2);}
-  const sea=g.createLinearGradient(0,hz,0,H);sea.addColorStop(0,"#3a0f5c");sea.addColorStop(1,"#12052a");g.fillStyle=sea;g.fillRect(0,hz,W,H-hz);
-  g.strokeStyle="rgba(255,120,190,.55)";g.lineWidth=Math.max(1,H/110);for(let i=1;i<6;i++){const y=hz+(H-hz)*i/6,w=r*(1.1-i*.15);g.beginPath();g.moveTo(sx-w,y);g.lineTo(sx+w,y);g.stroke();}
-  (o.palms||[]).forEach(([px,ph,s])=>vcPalm(g,px*W,hz+H*.02,ph*H,s));}
-function vcPalm(g,x,y,h,s){g.save();g.strokeStyle=g.fillStyle="#14051f";g.lineCap="round";const tx=x+h*.22*s,ty=y-h;
-  g.lineWidth=h*.055;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+h*.02*s,y-h*.6,tx,ty);g.stroke();
-  for(let k=0;k<7;k++){const a=-Math.PI*(.05+k*.15),dx=Math.cos(a),dy=Math.sin(a),L=h*(.42+.08*Math.sin(k*1.7)),ex=tx+dx*L,ey=ty+dy*L*.55+L*.35;
-    g.lineWidth=h*.035;g.beginPath();g.moveTo(tx,ty);g.quadraticCurveTo(tx+dx*L*.5,ty+dy*L*.7-h*.04,ex,ey);g.stroke();}
-  g.restore();}
-function vcText(g,txt,x,y,px,col,glow){g.save();g.font=`italic 900 ${px}px 'Arial Black', Arial, Helvetica, sans-serif`;g.textAlign="center";g.textBaseline="middle";
-  g.shadowColor=glow;g.shadowBlur=px*.35;g.lineWidth=px*.09;g.strokeStyle=glow;g.strokeText(txt,x,y);g.shadowBlur=px*.15;g.fillStyle=col;g.fillText(txt,x,y);g.restore();}
-/* v43: флаги и нашивки — логотип VitB Company Holding (вместо прежней картинки Vice City) */
-var VITB={img:null,q:[]};
-function vitbLogo(fn){if(VITB.img){fn(VITB.img);return;}VITB.q.push(fn);if(VITB.ld)return;VITB.ld=1;const im=new Image();im.onload=()=>{VITB.img=im;VITB.q.splice(0).forEach(f=>{try{f(im);}catch(e){console.error(e);}});};im.src="textures/logo/vitb_logo.webp";}
-function vitbDraw(g,W,H,im){g.fillStyle="#ffffff";g.fillRect(0,0,W,H);if(!im)return;const k=Math.min(W/im.width,H/im.height)*.9,w=im.width*k,h=im.height*k;g.drawImage(im,(W-w)/2,(H-h)/2,w,h);}
-function vcFlagCanvas(){const c=document.createElement("canvas");c.width=512;c.height=320;const g=c.getContext("2d");vitbDraw(g,512,320,VITB.img);
-  if(!VITB.img)vitbLogo(im=>{vitbDraw(g,512,320,im);c.texs&&c.texs.forEach(t=>t.needsUpdate=true);});return c;}
-function vcPatchCanvas(){const c=document.createElement("canvas");c.width=256;c.height=256;const g=c.getContext("2d");vitbDraw(g,256,256,VITB.img);
-  if(!VITB.img)vitbLogo(im=>{vitbDraw(g,256,256,im);c.texs&&c.texs.forEach(t=>t.needsUpdate=true);});return c;}
-function pplTex(){if(PPL.tex)return PPL.tex;const cv0=vcPatchCanvas();const t=new THREE.CanvasTexture(cv0);(cv0.texs=cv0.texs||[]).push(t);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PPL.tex=t;return t;}
-function pplFlagTex(){if(PPL.ft)return PPL.ft;const cv1=vcFlagCanvas();const t=new THREE.CanvasTexture(cv1);(cv1.texs=cv1.texs||[]).push(t);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PPL.ft=t;return t;}
-/* флаги Vice City на флагштоках у фасадов: полотнище 1,8 × 1,125 м колышется по ветру */
+/* v43: все флаги и нашивки — однотонные, без надписей и эмблем. Цвет по типу объекта:
+   белый — ветровые флаги у фасадов и зона рубежа/листа брони; синий — бойцы и их позиции; чёрный — цели/зона машины-мишени; красный — огневые рубежи/опасные зоны */
+function v43PlainCanvas(W,H,col){const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.fillStyle=col;g.fillRect(0,0,W,H);
+  g.strokeStyle="rgba(0,0,0,.18)";g.lineWidth=Math.max(2,H/40);g.strokeRect(g.lineWidth/2,g.lineWidth/2,W-g.lineWidth,H-g.lineWidth);return c;}
+function vcFlagCanvas(col){return v43PlainCanvas(512,320,col||"#f4f4f2");}
+function vcPatchCanvas(col){return v43PlainCanvas(256,256,col||"#2456b8");}
+function pplTex(){if(PPL.tex)return PPL.tex;const cv0=vcPatchCanvas("#2456b8");const t=new THREE.CanvasTexture(cv0);(cv0.texs=cv0.texs||[]).push(t);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PPL.tex=t;return t;}
+function pplFlagTex(){if(PPL.ft)return PPL.ft;const cv1=vcFlagCanvas("#2456b8");const t=new THREE.CanvasTexture(cv1);(cv1.texs=cv1.texs||[]).push(t);if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PPL.ft=t;return t;}
+/* ветровые флаги (однотонные белые) на флагштоках у фасадов: полотнище 1,8 × 1,125 м колышется по ветру */
 const VCF=[];
 function vcFlags(){if(!BLD)return;const g=new THREE.Group();g.userData.decor=true;BLD.g.add(g);
-  const pm=new THREE.MeshStandardMaterial({color:0xd8dbde,roughness:.3,metalness:.85}),fm=new THREE.MeshStandardMaterial({map:pplFlagTex(),side:THREE.DoubleSide,roughness:.9});
+  const pm=new THREE.MeshStandardMaterial({color:0xd8dbde,roughness:.3,metalness:.85}),fm=new THREE.MeshStandardMaterial({map:(()=>{const t=new THREE.CanvasTexture(vcFlagCanvas("#f4f4f2"));if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;return t;})(),side:THREE.DoubleSide,roughness:.9});
   const pg=new THREE.CylinderGeometry(.045,.06,8,10),bg=new THREE.CylinderGeometry(.18,.22,.2,12),kg=new THREE.SphereGeometry(.08,10,8);
   [[68,-3],[72,-3],[76,-3],[184,-31.6],[189,-31.6]].forEach(([x,z],i)=>{const q=new THREE.Group();q.position.set(x,0,z);g.add(q);
     const add=(geo,m,y)=>{const o=new THREE.Mesh(geo,m);o.position.y=y;o.castShadow=true;o.raycast=()=>{};q.add(o);return o;};add(bg,pm,.1);add(pg,pm,4);add(kg,pm,8.05);
@@ -11822,7 +11800,7 @@ function v43Person(G){const U=G.userData,B=U.B,arm=U.arm,leg=U.leg;
   const M=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.85:r,metalness:m||0});
   const skin=M(0xc9967a,.7),jacket=M(0x3d4654,.8),shirt=M(0x6b7078,.9),jeans=M(0x2f4468,.92),shoe=M(0x2a2420,.6),hair=M(0x3a2a1e,.8),belt=M(0x1d1a17,.6);
   const add=(par,geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;o.raycast=()=>{};par.add(o);return o;};
-  const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10);
+  const cap=(r,l)=>new THREE.CylinderGeometry(r,r,l,10);
   /* таз и ноги */
   add(B.hips,new THREE.BoxGeometry(.34,.2,.22),jeans,0,-.02,0);
   add(B.hips,new THREE.BoxGeometry(.35,.035,.23),belt,0,.085,0);
