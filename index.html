@@ -9794,7 +9794,7 @@ function bldMode(on){on=!!on;if(on&&!BLD){try{bldInit();}catch(e){console.error(
     BLD.hid=[];farG.children.forEach(o=>{if(o!==BLD.g&&o.visible){o.visible=false;BLD.hid.push(o);}});
     scene.children.forEach(o=>{if(o!==farG&&o.visible&&((o.userData&&o.userData.site==="plate")||o===road||o===witness)){o.visible=false;BLD.hid.push(o);}});
     BLD.g.visible=true;if(!BLD.aimL)bldAimPreset("c2",true);bldRange();setView(2);
-    if(!S.lock)$("res").textContent="Цель — бизнес-центр по фотографиям: кирпичные фасады 640 мм, ж/б каркас, атриумы и пирамида из стекла, ротонда. Коснитесь здания, чтобы выбрать точку прицеливания, или выберите её во вкладке «Цель».";}
+    if(!S.lock)$("res").textContent="Цель — здание: кирпичные фасады 640 мм, ж/б каркас, атриумы и пирамида из стекла, ротонда. Коснитесь здания, чтобы выбрать точку прицеливания, или выберите её во вкладке «Цель».";}
   else{S.bld=false;BLD.g.visible=false;(BLD.hid||[]).forEach(o=>o.visible=true);BLD.hid=[];bTerrain(false);bVeg(false);views[0]={p:[3.5,3.8,-7.5],t:[0,2,25]};try{applyRange();}catch(e){}if(!(S.view>=0))setView(2);else if(S.view===0)setView(0);}
   bldUI();}
 function bldRange(){if(!BLD||!S.bld)return;farG.updateMatrixWorld(true);if(BLD.aimL)BLD.aimW=bW(BLD.aimL);bTerrain(true);bVeg(true);bBgPlace();bldViews();}
