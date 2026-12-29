@@ -5000,10 +5000,10 @@ function wGroundMat(W){const m=new THREE.MeshStandardMaterial({color:0xffffff,ma
 uniform sampler2D tMud,tGrav;uniform vec2 uCloud;uniform float uCov,uSunW,uWet,uSnow;varying vec3 vWP;varying vec3 vWN;${W_GLSL_NOISE}
 float wdry(vec2 p){return .5+.5*(sin(p.x*.011+1.3)*sin(p.y*.008+.7)*.6+sin((p.x+p.y)*.017)*.25+sin(p.x*.031-p.y*.023)*.15);}`)
     .replace("#include <map_fragment>",`{vec2 wp=vWP.xz,tu=wp/6.;float dist=length(vWP-cameraPosition),far=smoothstep(25.,160.,dist);
-  vec3 g=mapTexelToLinear(texture2D(map,tu)).rgb,g2=mapTexelToLinear(texture2D(map,tu*.137+.31)).rgb;g=mix(g*.6+g2*.4,g2,far*.7);
+  vec3 g=texture2D(map,tu).rgb,g2=texture2D(map,tu*.137+.31).rgb;g=mix(g*.6+g2*.4,g2,far*.7);
   float dry=wdry(wp),vn=wn(wp/23.),vn2=wn(wp/7.3);g*=mix(vec3(.72,.93,.66),vec3(1.08,.98,.68),smoothstep(.25,.8,dry+(vn-.5)*.35))*.9;g*=.8+.34*vn2;g*=.84+.3*wn(wp/97.);
-  vec3 mu=mapTexelToLinear(texture2D(tMud,tu*.9)).rgb,mu2=mapTexelToLinear(texture2D(tMud,tu*.15+.7)).rgb;mu=mix(mu*.6+mu2*.4,mu2,far*.6);
-  vec3 gr=mapTexelToLinear(texture2D(tGrav,tu*1.3)).rgb;
+  vec3 mu=texture2D(tMud,tu*.9).rgb,mu2=texture2D(tMud,tu*.15+.7).rgb;mu=mix(mu*.6+mu2*.4,mu2,far*.6);
+  vec3 gr=texture2D(tGrav,tu*1.3).rgb;
   float pat=smoothstep(.62,.86,wn(wp/31.)*.65+wn(wp/8.7)*.35);
   float slope=1.-clamp(vWN.y,0.,1.);
   float ax=abs(wp.x),fire=(1.-smoothstep(9.,16.,ax))*(1.-smoothstep(14.,26.,abs(wp.y-2.))),tgt=(1.-smoothstep(12.,20.,ax))*(1.-smoothstep(9.,18.,abs(wp.y-86.)));
@@ -8861,8 +8861,8 @@ const BM={
 const B_PF={light:5,carGlass:6,carWreck:70};
 /* сетка каркаса и этажи: шаг колонн 6 м, 27 × 11 пролётов, отметки чистого пола; ротонда в торце */
 const BLC={bay:6,nx:24,nz:11,L:144,W:66,wt:.64,sl:.25,par:1.1,lv:[.45,5.85,10.05,14.25,18.45,22.65],
-  atA:{x0:42,x1:66,z0:12,z1:36},atB:{x0:78,x1:132,z0:12,z1:24},hall:{x0:12,x1:36,z0:42,z1:60},gal:2,rot:{cx:177,cz:34,r:1,n:0,t:.4}};
-const B_VOID=[{x0:44,x1:64,z0:14,z1:34},{x0:80,x1:130,z0:14,z1:22},{x0:14,x1:34,z0:44,z1:58}];
+  atA:{x0:24,x1:48,z0:6,z1:24},atB:{x0:60,x1:108,z0:6,z1:18},hall:{x0:12,x1:36,z0:36,z1:54},gal:2,rot:{cx:177,cz:34,r:1,n:0,t:.4}};
+const B_VOID=[{x0:26,x1:46,z0:8,z1:22},{x0:62,x1:106,z0:8,z1:16},{x0:14,x1:34,z0:38,z1:52}];
 /* ---------- текстуры (рисуются на холсте) ---------- */
 function bCv(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");draw(g,w,h);const t=new THREE.CanvasTexture(c);
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;}
@@ -9006,9 +9006,9 @@ const bInVoid=(x,z,m)=>B_VOID.some(v=>x>v.x0+(m||0)&&x<v.x1-(m||0)&&z>v.z0+(m||0
    Южное крыло вдоль улицы: x ∈ [0..144], z ∈ [0..36] (24 × 6 пролётов);
    Западное глубокое крыло: x ∈ [0..66], z ∈ [0..66] (11 × 11 пролётов);
    Внутренний двор-парковка: x ∈ [66..144], z ∈ [36..66]. */
-function v45InL(x,z){return (x>=-.01&&x<=144.01&&z>=-.01&&z<=36.01)||(x>=-.01&&x<=66.01&&z>=-.01&&z<=66.01);}
+function v45InL(x,z){return (x>=-.01&&x<=144.01&&z>=-.01&&z<=24.01)||(x>=-.01&&x<=48.01&&z>=-.01&&z<=66.01);}
 function v45Cell(i,j){return i>=0&&i<BLC.nx&&j>=0&&j<BLC.nz&&v45InL(i*6+3,j*6+3);}
-function v45NF(x,z){z=z==null?18:z;if(x>=36&&x<78&&z<42)return 3;if(x>=0&&x<66&&z>=36&&z<60)return 3;return 2;}
+function v45NF(x,z){z=z==null?12:z;if(x>=18&&x<54&&z<30)return 3;return 2;}
 function v44NF(x,z){return v45NF(x,z);}
 function v44ColNF(i,j){let n=0;for(const di of[-1,0])for(const dj of[-1,0]){const ci=i+di,cj=(j==null?0:j)+dj;if(v45Cell(ci,cj))n=Math.max(n,v45NF(ci*6+3,cj*6+3));}return n;}
 function v44Steps(){const C=BLC,wt=C.wt,lv=C.lv,P=BLD.P.acm,Pg=BLD.P.glass,Pf=BLD.P.frame;
@@ -9062,21 +9062,21 @@ function bFacadeSeg(side,coord,b0,b1){const C=BLC,lv=C.lv,wt=C.wt,horiz=side==="
     bWallPiece(side,nf,b,bx(u0,lv[nf],0,u1,lv[nf]+C.par,wt),"par");bPut(P.frame,bMB(bx(u0,lv[nf]+C.par,-.04,u1,lv[nf]+C.par+.06,wt+.04)));
     bPut(P.plinth,bMB(bx(u0,0,-.04,u1,lv[0],wt)),_bc.setRGB(.56,.54,.52));}}
 function bFacadeL(){
-  /* 6 граней Г-образного плана: Юг 0..144 (z=0), Запад 0..66 (x=0), Север зап.крыла 0..66 (z=66),
-     Внутренний север вост.крыла 66..144 (z=36), Внутренний восток зап.крыла 36..66 (x=66), Восток 0..36 (x=144) */
+  /* 6 граней чёткого Г-образного плана: Юг 0..144 (z=0), Запад 0..66 (x=0), Север зап.крыла 0..48 (z=66),
+     Внутренний север вост.крыла 48..144 (z=24), Внутренний восток зап.крыла 24..66 (x=48), Восток 0..24 (x=144) */
   bFacadeSeg("S",0,0,24);
   bFacadeSeg("W",0,0,11);
-  bFacadeSeg("N",66,0,11);
-  bFacadeSeg("N",36,11,24);
-  bFacadeSeg("E",66,6,11);
-  bFacadeSeg("E",144,0,6);}
+  bFacadeSeg("N",66,0,8);
+  bFacadeSeg("N",24,8,24);
+  bFacadeSeg("E",48,4,11);
+  bFacadeSeg("E",144,0,4);}
 /* ---------- каркас: колонны 500×500 по сетке 6 × 6 м, плиты перекрытия 250 мм; у атриумов колонны в облицовке венге ---------- */
 function bNodeOn(i,j){const x=i*6,z=j*6;if(v44ColNF(i,j)===0)return false;return!bInVoid(x,z,.6);}
 function bFrameSlabs(){const C=BLC,lv=C.lv,L=C.L,W=C.W,P=BLD.P;
   const nearVoid=(x,z)=>B_VOID.some(v=>x>=v.x0-2.5&&x<=v.x1+2.5&&z>=v.z0-2.5&&z<=v.z1+2.5);
   for(let i=0;i<=C.nx;i++)for(let j=0;j<=C.nz;j++){if(!bNodeOn(i,j))continue;const x=i*6,z=j*6;
     const cnf=v44ColNF(i,j);
-    const per=i===0||j===0||i===C.nx||j===C.nz||(i===11&&j>=6)||(j===6&&i>=11);
+    const per=i===0||j===0||i===C.nx||j===C.nz||(i===8&&j>=4)||(j===4&&i>=8);
     const wood=!per&&nearVoid(x,z);BLD.nodes[i+","+j]={i,j,x,z,per};
     for(let f=0;f<cnf;f++){let x0=x-.25,x1=x+.25,z0=z-.25,z1=z+.25;
       if(i===0){x0=.07;x1=.57;}if(i===C.nx){x0=L-.57;x1=L-.07;}if(j===0){z0=.07;z1=.57;}if(j===C.nz){z0=W-.57;z1=W-.07;}
@@ -9084,7 +9084,7 @@ function bFrameSlabs(){const C=BLC,lv=C.lv,L=C.L,W=C.W,P=BLD.P;
       const pk=per?"colP":wood?"colW":"col",bb=wood?[x-.35,yb,z-.35,x+.35,yt,z+.35]:[x0,yb,z0,x1,yt,z1];
       const e=bEl({k:"c",m:"rc",g:0,b:bb,ax:2,th:.5,P:pk,ii:bPut(P[pk],bMB(bb),bTone(.04)),f,i,j,hp:1,kf:wood?.71:1,per});BLD.cols[i+","+j+","+f]=e;}}
   /* плита на грунте — два прямоугольника Г-образного плана */
-  [[0,.2,0,144,lv[0],36],[0,.2,36,66,lv[0],66]].forEach(b=>{bEl({k:"s",m:"rc",g:0,b,ax:1,th:.25,P:"slab",ii:bPut(P.slab,bMB(b)),lvl:0,gnd:1,i:-1,j:-1,sup:[],lights:[],bals:[],load:0});});
+  [[0,.2,0,144,lv[0],24],[0,.2,24,48,lv[0],66]].forEach(b=>{bEl({k:"s",m:"rc",g:0,b,ax:1,th:.25,P:"slab",ii:bPut(P.slab,bMB(b)),lvl:0,gnd:1,i:-1,j:-1,sup:[],lights:[],bals:[],load:0});});
   for(let k=1;k<=3;k++)for(let i=0;i<C.nx;i++)for(let j=0;j<C.nz;j++){if(!v45Cell(i,j))continue;const nfB=v45NF(i*6+3,j*6+3);if(k>nfB)continue;let R=[[i*6,i*6+6,j*6,j*6+6]];B_VOID.forEach(v=>{R=R.flatMap(r=>bSub(r,v));});
     const sup=[[i,j],[i+1,j],[i,j+1],[i+1,j+1]].filter(([a,c])=>BLD.nodes[a+","+c]).map(([a,c])=>a+","+c);
     R.forEach(r=>{const b=[r[0],lv[k]-C.sl,r[2],r[1],lv[k],r[3]],pk=k===nfB?"roof":"slab",e=bEl({k:"s",m:"rc",g:0,b,ax:1,th:C.sl,P:pk,ii:bPut(P[pk],bMB(b)),lvl:k,i,j,sup,lights:[],bals:[],load:0});BLD.slabs.push(e);(BLD.sIdx[k+","+i+","+j]=BLD.sIdx[k+","+i+","+j]||[]).push(e);});}}
@@ -9120,7 +9120,7 @@ function bAtria(){const C=BLC,lv=C.lv,P=BLD.P,top=lv[3];/* v44 */
       _bq.setFromAxisAngle(new THREE.Vector3(1,0,0),0);for(const sd of[-1,1]){const o=new THREE.Object3D();o.position.set(x,y0+h/2,(zc+(sd<0?a.z0:a.z1))/2);o.lookAt(x,y0+h,zc);o.scale.set(.1,.1,Math.hypot(h,(a.z1-a.z0)/2));o.updateMatrix();bPut(P.steel,o.matrix);}}});
   {const tg=new THREE.BufferGeometry();tg.setAttribute("position",new THREE.Float32BufferAttribute(gp,3));tg.computeVertexNormals();const gm=new THREE.Mesh(tg,BLD.M.sky);gm.renderOrder=4;gm.userData.decor=true;gm.raycast=()=>{};BLD.g.add(gm);BLD.gab=gm;}
   /* пирамида над залом: четыре грани из стеклопакетов на стальных рёбрах */
-  {const h=BLC.hall,cx=(h.x0+h.x1)/2,cz=(h.z0+h.z1)/2,y0=lv[3]+.5,ap=[cx,y0+5.2,cz],c=[[h.x0,y0,h.z0],[h.x1,y0,h.z0],[h.x1,y0,h.z1],[h.x0,y0,h.z1]];
+  {const h=BLC.hall,cx=(h.x0+h.x1)/2,cz=(h.z0+h.z1)/2,y0=lv[2]+.5,ap=[cx,y0+5.0,cz],c=[[h.x0,y0,h.z0],[h.x1,y0,h.z0],[h.x1,y0,h.z1],[h.x0,y0,h.z1]];
     const tg=new THREE.BufferGeometry(),pos=[];for(let i=0;i<4;i++){const a=c[i],b=c[(i+1)%4];pos.push(...a,...b,...ap);
       bEl({k:"y",m:"sky",g:3,t:[a,b,ap],th:.03,f:5,face:i});}
     tg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));tg.computeVertexNormals();const pm=new THREE.Mesh(tg,BLD.M.sky);pm.renderOrder=4;pm.userData.decor=true;pm.raycast=()=>{};BLD.g.add(pm);BLD.pyr=pm;
@@ -9156,11 +9156,11 @@ function bSecGeo(r0,r1,da,h){const n=8,p=[],P=(r,a,y)=>[Math.cos(a)*r,y,Math.sin
 /* оборудование на кровле — полноценные элементы (k:"p", f:5): в них попадает луч, их сносит взрыв, они падают вместе с плитой кровли или сектором ротонды */
 function bRoofDecor(){const P=BLD.P,top=BLC.lv[3],R=BLC.rot,/* v44 */add=(b,pk,c,nm)=>{const pp=pk||"steel",ii=bPut(P[pp],bMB(b),c),dx=b[3]-b[0],dy=b[4]-b[1],dz=b[5]-b[2];
     return bEl({k:"p",m:"steel",g:0,b:b.slice(),ax:dx<dz?0:2,th:Math.max(.02,Math.min(dx,dy,dz)),P:pp,ii,f:5,rd:1,nm:nm||"блок вентиляции",rotd:Math.hypot((b[0]+b[3])/2-R.cx,(b[2]+b[5])/2-R.cz)<R.r?1:0});};
-  const units=[[14,6],[28,8],[44,6],[12,26],[24,38],[48,54],[84,6],[104,6],[126,6],[90,28],[54,48]];
+  const units=[[10,6],[10,22],[10,58],[38,58],[68,4],[96,4],[136,4]];
   units.forEach(([x,z])=>{if(!v45InL(x,z))return;const t0=BLC.lv[v45NF(x,z)];add([x-2,t0,z-1.2,x+2,t0+1.6,z+1.2],"steel",_bc.setRGB(.85,.86,.86));add([x-1.6,t0+1.6,z-.8,x+1.6,t0+1.75,z+.8],"frame");});
-  /* павильон фуд-корта на кровле восточного крыла (x=114..140, z=18..34) */
-  {const t2=BLC.lv[2];add([114,t2,18,140,t2+4.0,34],"acm",_bc.setRGB(.88,.87,.84),"павильон фуд-корта");
-   for(let x=116;x<139;x+=3)add([x,t2+.5,33.95,x+2.4,t2+3.5,34.08],"frame",null,"витраж фуд-корта");}}
+  /* павильон фуд-корта на кровле восточного крыла (x=114..140, z=6..22) */
+  {const t2=BLC.lv[2];add([114,t2,6,140,t2+4.0,22],"acm",_bc.setRGB(.88,.87,.84),"павильон фуд-корта");
+   for(let x=116;x<139;x+=3)add([x,t2+.5,5.92,x+2.4,t2+3.5,6.05],"frame",null,"витраж фуд-корта");}}
 
 /* ---------- луч по конструкциям (координаты корпуса): коробки, повёрнутые коробки ротонды, наклонные панели, грани пирамиды, секторы перекрытий ---------- */
 /* вход в ребро или угол коробки (стык соседних участков стены): засчитывается грань, на которую луч идёт прямее */
@@ -9901,8 +9901,8 @@ function bldPick(cx,cy){if(!S.bld||!BLD)return false;const el=renderer.domElemen
   if(H.length&&H[0].t0<=tg){const h=H[0],p=bPt(O,Dd,Math.max(0,h.t0));bldSetAim(p,h.n,h.e.id);return true;}
   if(!gp)return false;bldSetAim(gp,[0,1,0],null,true);if(!S.lock)$("res").textContent=`Точка прицеливания: земля, ${Math.round(Math.hypot(gp[0]-BLC.L/2,gp[2]-BLC.W/2))} м от центра торгового центра.`;return true;}
 const B_AIMS=[["c2","Окно 2-го этажа, середина уличного фасада",[81,8.05,0],[0,0,-1]],["p3","Простенок 3-го этажа: композитная панель по газобетону",[66,12.6,0],[0,0,-1]],["sh","Витрина первого этажа",[57,2.4,0],[0,0,-1]],
-  ["cor","Угол здания: панель и угловая колонна",[.3,8.6,0],[0,0,-1]],["ent","Главный вход",[81,2.4,0],[0,0,-1]],["par","Парапет над 3-м этажом",[54,14.8,0],[0,0,-1]],["rot","Круглый корпус, 2-й этаж",[177,8.4,13],[0,0,-1]],
-  ["sky","Стеклянная кровля атриума (навесной огонь)",[54,16.5,24],[0,1,0]],["pyr","Стеклянная пирамида западного крыла",[24,16.5,51],[0,.6,-.8]],["roof","Плоская кровля (навесной огонь)",[54,14.25,24],[0,1,0]]];
+  ["cor","Угол здания: панель и угловая колонна",[.3,8.6,0],[0,0,-1]],["ent","Главный вход",[81,2.4,0],[0,0,-1]],["par","Парапет над 3-м этажом",[36,14.8,0],[0,0,-1]],["rot","Круглый корпус, 2-й этаж",[177,8.4,13],[0,0,-1]],
+  ["sky","Стеклянная кровля атриума (навесной огонь)",[36,16.5,14],[0,1,0]],["pyr","Стеклянная пирамида западного крыла",[24,13.0,45],[0,.6,-.8]],["roof","Плоская кровля (навесной огонь)",[36,14.25,14],[0,1,0]]];
 function bldAimPreset(k,quiet){const A=B_AIMS.find(a=>a[0]===k);if(!A||!BLD)return;const p=A[2],n=A[3],o=[p[0]+n[0]*3,p[1]+n[1]*3,p[2]+n[2]*3],d=n.map(x=>-x),H=bTrace(o,d,12);
   if(H.length){const h=H[0];bldSetAim(bPt(o,d,Math.max(0,h.t0)),h.n,h.e.id,quiet);}else bldSetAim(p,n,null,quiet);}
 /* ---------- восстановление здания ---------- */
@@ -11143,8 +11143,8 @@ function pplBuild(){PPL.L=[];if(!BLD)return;const grp=new THREE.Group();grp.user
     [186,10.1,-42,0],[198,10.1,-42,0],[192,10.1,-70,0],[205,0,-81,1],[194,0,-82,0]];
   /* v45: бойцы на Г-образном торговом центре — на кровлях, у окон, на внутренней террасе и во дворе-парковке */
   const lv=BLC.lv;
-  spots.push([48,lv[3],3.2,0],[70,lv[3],3.5,0],[18,lv[2],3.2,0],[102,lv[2],3.5,0],[132,lv[2],4.5,0],[20,lv[3],56,0],[56,lv[3],56,0],[8,lv[2],30,0],
-    [24,lv[1],2.4,0],[54,lv[2],2.4,0],[96,lv[1],2.4,0],[126,lv[1],2.4,0],[84,lv[1],39,0],[104,lv[1],39,0],[90,0,50,0],[112,0,52,1],[35,0,-4.5,1],[100,0,-5,0]);
+  spots.push([30,lv[3],3.2,0],[46,lv[3],3.5,0],[12,lv[2],3.2,0],[84,lv[2],3.5,0],[132,lv[2],4.5,0],[14,lv[2],58,0],[38,lv[2],58,0],[8,lv[2],30,0],
+    [24,lv[1],2.4,0],[36,lv[2],2.4,0],[96,lv[1],2.4,0],[126,lv[1],2.4,0],[68,lv[1],27,0],[94,lv[1],27,0],[80,0,44,0],[108,0,44,1],[35,0,-4.5,1],[100,0,-5,0]);
   const roles={1:"mg",5:"mp",6:"mg",11:"mp",13:"mg",14:"mp",16:"mp",17:"mg",18:"mp",19:"mg",20:"mg",21:"mp",22:"mg",23:"mp",24:"mg",25:"mp",27:"mg",29:"mg"};
   spots.forEach(([x,y,z,pat],i)=>{const rl=pat?"rifle":roles[i]||"rifle",m=pplMan(i,rl);if(!pat&&rl==="rifle"&&(i%3===0||i===13))pplFlag(m);m.position.set(x,y,z);m.rotation.y=Math.atan2(81-x,-120-z)+R(-.6,.6);grp.add(m);
     PPL.L.push({m,x,z,y,y0:y,pat:!!pat,ph:Math.random()*6,a:R(0,6.28),st:0,fall:0,ax:Math.random()<.5?1:-1,role:rl,cd:R(0,2),bl:0,bt:0,rd:1,rs:3,rl:0,yaw0:m.rotation.y});});}
@@ -11836,21 +11836,6 @@ function v45BuildComposer(preset){
     const rp=new THREE.RenderPass(scene,camera);
     comp.addPass(rp);
     let sao=null;
-    if(preset.sao&&THREE.SAOPass){
-      try{
-        sao=new THREE.SAOPass(scene,camera);
-        sao.params.saoBias=0.5;
-        sao.params.saoIntensity=0.014;
-        sao.params.saoScale=45;
-        sao.params.saoKernelRadius=28;
-        sao.params.saoMinResolution=0;
-        sao.params.saoBlur=true;
-        sao.params.saoBlurRadius=6;
-        sao.params.saoBlurStdDev=3;
-        sao.params.saoBlurDepthCutoff=0.015;
-        comp.addPass(sao);
-      }catch(e){console.warn("v45 sao",e);sao=null;}
-    }
     let bloom=null;
     if(preset.bloom&&THREE.UnrealBloomPass){
       const bStr=preset.lod>=3?0.26:(preset.lod>=2?0.22:0.16);
@@ -11861,6 +11846,24 @@ function v45BuildComposer(preset){
     }
     const out=new THREE.OutputPass();
     comp.addPass(out);
+    if(preset.sao&&THREE.ShaderPass){
+      sao=new THREE.ShaderPass({
+        uniforms:{tDiffuse:{value:null},px:{value:new THREE.Vector2(1/w,1/h)}},
+        vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+        fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 px;varying vec2 vUv;
+          void main(){
+            vec3 c=texture2D(tDiffuse,vUv).rgb;
+            vec3 nb=(texture2D(tDiffuse,vUv+vec2(px.x,0.)).rgb+texture2D(tDiffuse,vUv-vec2(px.x,0.)).rgb+texture2D(tDiffuse,vUv+vec2(0.,px.y)).rgb+texture2D(tDiffuse,vUv-vec2(0.,px.y)).rgb)*.25;
+            c=clamp(c+(c-nb)*.24,0.,1.);
+            float lu=dot(c,vec3(.2126,.7152,.0722));
+            c=mix(vec3(lu),c,1.08);
+            c=clamp((c-.48)*1.06+.48,0.,1.);
+            vec2 q=vUv-.5;c*=1.-dot(q,q)*.22;
+            gl_FragColor=vec4(c,1.);
+          }`
+      });
+      comp.addPass(sao);
+    }
     let smaa=null;
     if(preset.smaa&&THREE.SMAAPass){
       smaa=new THREE.SMAAPass(w,h);
@@ -12023,8 +12026,8 @@ function v43Decor(){if(!BLD||BLD.v43d)return;BLD.v43d=1;const g=new THREE.Group(
     plaster=SM(0xe3d6bf,{roughness:.9}),rail=SM(0x2b2e31,{roughness:.45,metalness:.6}),tile=SM(0x5a4a48,{roughness:.75}),hvac=SM(0x9aa0a3,{roughness:.5,metalness:.5}),canopy=SM(0x4b5258,{roughness:.35,metalness:.6});
   try{/* --- v45: Г-образный торговый центр — угловой стеклянный атриум, козырьки, верхняя терраса-галерея, фуд-корт, двор-парковка --- */
     const rbx=(w,h,d,r)=>typeof bevelBoxGeo==="function"?bevelBoxGeo(w,h,d,r||.06):new THREE.BoxGeometry(w,h,d);
-    const lv=BLC.lv,cx=60;
-    /* главный вход под угловым 3-этажным атриумом (x=48..72, z≈0): структурный витраж + консольный козырёк */
+    const lv=BLC.lv,cx=36;
+    /* главный вход под угловым 3-этажным атриумом (x=24..48, z≈0): структурный витраж + консольный козырёк */
     add(rbx(24,.55,.6,.08),stone,cx,lv[3]+.25,-.38);
     add(new THREE.BoxGeometry(22.8,lv[3]-lv[0]-.2,.14),glass,cx,(lv[3]+lv[0])/2,-.32);
     for(let x=cx-11.4;x<=cx+11.41;x+=1.9)add(new THREE.BoxGeometry(.12,lv[3]-lv[0],.22),frame,x,(lv[3]+lv[0])/2,-.36);
@@ -12034,27 +12037,30 @@ function v43Decor(){if(!BLD||BLD.v43d)return;BLD.v43d=1;const g=new THREE.Group(
     /* второй вход с козырьком в восточном крыле (x=114..126) */
     add(rbx(12.6,.26,3.8,.06),canopy,120,5.2,-1.9);
     [-5.2,5.2].forEach(dx=>add(new THREE.CylinderGeometry(.14,.16,5.1,16),frame,120+dx,2.6,-3.4));
-    /* верхняя открытая галерея-терраса во внутреннем углу Г-образного двора (x=66..114, z=36..41.5 на уровне 2-го этажа) */
-    add(rbx(48,.32,5.5,.06),stone,90,lv[1]-.16,38.75);
-    add(new THREE.BoxGeometry(48,1.08,.06),glass,90,lv[1]+.54,41.45);
-    add(new THREE.BoxGeometry(48,.07,.1),rail,90,lv[1]+1.1,41.45);
-    for(let x=69;x<=112;x+=6)add(new THREE.CylinderGeometry(.22,.24,lv[1]-.2,16),stone,x,(lv[1]-.2)/2,41.1);
-    /* стеклянный бокс фуд-корта на террасе восточного крыла (x=114..140, z=18..34) */
-    add(new THREE.BoxGeometry(25.6,3.6,.12),glass,127,lv[2]+2.0,34.15);
-    add(new THREE.BoxGeometry(.12,3.6,15.6),glass,113.85,lv[2]+2.0,26);
-    add(rbx(27.5,.35,17.2,.08),canopy,127,lv[2]+4.15,26);
-    /* двор-парковка внутри Г (x=70..142, z=40..64): покрытие, разметка (только линии, без текста!), клумбы и машины */
-    const asphM=SM(0x3a3d40,{roughness:.92}),lineM=SM(0xe4e2da,{roughness:.85}),planter=SM(0xb6afa2,{roughness:.88}),shrub=SM(0x3e6232,{roughness:.9});
-    add(new THREE.BoxGeometry(72,.08,26),asphM,106,.06,52);
-    for(let x=76;x<=134;x+=3.2){add(new THREE.BoxGeometry(.1,.02,4.8),lineM,x,.11,48);add(new THREE.BoxGeometry(.1,.02,4.8),lineM,x,.11,59);}
-    [[74,42],[96,42],[118,42],[138,42]].forEach(([px,pz])=>{add(rbx(2.2,.65,2.2,.12),planter,px,.38,pz);add(new THREE.SphereGeometry(1.05,16,12),shrub,px,1.15,pz);});
+    /* верхняя открытая галерея-терраса во внутреннем углу Г-образного двора (x=48..108, z=24..29.5 на уровне 2-го этажа) */
+    add(rbx(60,.32,5.5,.06),stone,78,lv[1]-.16,26.75);
+    add(new THREE.BoxGeometry(60,1.08,.06),glass,78,lv[1]+.54,29.45);
+    add(new THREE.BoxGeometry(60,.07,.1),rail,78,lv[1]+1.1,29.45);
+    for(let x=51;x<=106;x+=6)add(new THREE.CylinderGeometry(.22,.24,lv[1]-.2,16),stone,x,(lv[1]-.2)/2,29.1);
+    /* стеклянный бокс фуд-корта на кровле восточного крыла (x=114..140, z=6..22) */
+    add(new THREE.BoxGeometry(25.6,3.6,.12),glass,127,lv[2]+2.0,22.15);
+    add(new THREE.BoxGeometry(25.6,3.6,.12),glass,127,lv[2]+2.0,5.85);
+    add(new THREE.BoxGeometry(.12,3.6,15.6),glass,113.85,lv[2]+2.0,14);
+    add(rbx(27.5,.35,17.2,.08),canopy,127,lv[2]+4.15,14);
+    /* просторный внутренний двор Г-образного ТЦ (x=48..144, z=24..66): зелёный сквер + парковка, чтобы Г-форма читалась с любого ракурса */
+    const lawnM=SM(0x4d7438,{roughness:.95}),asphM=SM(0x3a3d40,{roughness:.92}),lineM=SM(0xe4e2da,{roughness:.85}),planter=SM(0xb6afa2,{roughness:.88}),shrub=SM(0x3a642e,{roughness:.9});
+    add(new THREE.BoxGeometry(94,.06,40),lawnM,96,.04,46);
+    add(new THREE.BoxGeometry(68,.09,22),asphM,88,.07,44);
+    for(let x=58;x<=116;x+=3.2){add(new THREE.BoxGeometry(.1,.02,4.8),lineM,x,.12,39);add(new THREE.BoxGeometry(.1,.02,4.8),lineM,x,.12,50);}
+    [[54,31],[76,31],[98,31],[128,35],[134,50],[126,58],[70,60],[98,60]].forEach(([px,pz])=>{
+      add(rbx(2.2,.65,2.2,.12),planter,px,.38,pz);add(new THREE.SphereGeometry(1.35,16,12),shrub,px,1.4,pz);});
     /* кровельные вентблоки только в пределах Г-плана */
-    const rr=v43Seed(45);for(let i=0;i<8;i++){const x=10+rr()*126,z=6+rr()*54;if(!v45InL(x,z))continue;add(rbx(2.4+rr()*1.8,1.3,1.8+rr(),.1),hvac,x,lv[v45NF(x,z)]+.65,z);}
+    const rr=v43Seed(45);for(let i=0;i<7;i++){const x=8+rr()*128,z=4+rr()*56;if(!v45InL(x,z))continue;add(rbx(2.4+rr()*1.6,1.3,1.8+rr(),.1),hvac,x,lv[v45NF(x,z)]+.65,z);}
     /* машины на дворовой парковке */
     if(BLD.P&&BLD.P.carB){
       const cc=[[.78,.78,.76],[.18,.22,.28],[.55,.16,.16],[.22,.36,.24],[.68,.64,.56],[.14,.14,.16]];
-      [[80,48,0],[86.4,48,0],[96,48,0],[108.8,48,0],[121.6,48,0],[83.2,59,Math.PI],[102.4,59,Math.PI],[118.4,59,Math.PI]].forEach(([px,pz,ry],i)=>{
-        const c=cc[i%cc.length],{bi,ci}=carBuild(BLD.P,px,.1,pz,ry+Math.PI/2,c,i%3);BLD.cars.push({x:px,z:pz,bi,ci,ry:ry+Math.PI/2,t:i%3,gy:.1});
+      [[61.2,39,0],[67.6,39,0],[77.2,39,0],[90,39,0],[102.8,39,0],[64.4,50,Math.PI],[83.6,50,Math.PI],[99.6,50,Math.PI]].forEach(([px,pz,ry],i)=>{
+        const c=cc[i%cc.length],{bi,ci}=carBuild(BLD.P,px,.12,pz,ry+Math.PI/2,c,i%3);BLD.cars.push({x:px,z:pz,bi,ci,ry:ry+Math.PI/2,t:i%3,gy:.12});
       });
       bFlush();
     }
