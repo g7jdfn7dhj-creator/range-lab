@@ -1438,7 +1438,8 @@ $("taskBtn").onclick=()=>{if(S.bld&&!S.task){$("tmode").value="plate";bldMode(fa
   S.task={n:T.n,max:T.max,ev:T.ev,pts:T.pts,used:0,hits:0,hidden:T.ev==="pen"};
   if(S.task.hidden){[0,1,2,3,4,5,6,7,8,9].forEach(i=>{$("m"+i).disabled=true;$("t"+i).disabled=true;});$("sumTxt").textContent="Состав пакета скрыт до конца задания";}
   showTask();$("res").textContent="Новое задание. Выберите орудие и снаряд.";};
-function setView(i){S.view=i;const v=views[i];camera.position.set(...v.p);if(controls){controls.target.set(...v.t);controls.update();}else camera.lookAt(...v.t);
+function setView(i){S.view=i;if(typeof Z46!=="undefined"&&Z46)Z46.reset();const v=views[i];camera.position.set(...v.p);if(controls){controls.target.set(...v.t);controls.update();}else camera.lookAt(...v.t);
+  if(typeof Z46!=="undefined"&&Z46)Z46.reset();
   views.forEach((_,j)=>$("v"+j).setAttribute("aria-pressed",j===i));}
 views.forEach((_,i)=>$("v"+i).onclick=()=>setView(i));
 function resize(){const w=app.clientWidth,h=app.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();try{if(typeof postResize==="function")postResize();}catch(e){}}
@@ -3823,7 +3824,7 @@ function brdScopeEl(){if($("brdScope"))return;const st=document.createElement("s
 #brdScope b{position:absolute;left:50%;top:calc(50% + 13vmin);transform:translateX(-50%);font:600 13px/1.3 var(--ui,'UI Mono',ui-monospace,monospace);color:#ffbe3c;text-shadow:0 0 3px #000;white-space:nowrap;text-align:center}`;document.head.appendChild(st);
   const s=document.createElement("div");s.id="brdScope";s.hidden=true;s.innerHTML='<i class="h"></i><i class="v"></i><i class="c"></i><b></b>';const cv=renderer.domElement;if(cv.parentNode)cv.parentNode.insertBefore(s,cv.nextSibling);else document.body.appendChild(s);
   const el=renderer.domElement;let dr=null;el.addEventListener("pointerdown",e=>{if(!BRD.sight)return;dr={id:e.pointerId,x:e.clientX,y:e.clientY};});
-  el.addEventListener("pointermove",e=>{if(!BRD.sight||!dr||e.pointerId!==dr.id)return;const V=brdMine();if(!V)return;const k=(camera.fov/60)*.006;
+  el.addEventListener("pointermove",e=>{if(!BRD.sight||!dr||e.pointerId!==dr.id)return;if(typeof Z46!=="undefined"&&Z46&&Z46.multi&&e.pointerType==="touch"){dr.x=e.clientX;dr.y=e.clientY;return;}const V=brdMine();if(!V)return;const k=(camera.fov/60)*.006;
     const ms=BRD.my.sw?VS:BRD.my.VS;if(V.tg.parent===V.b&&!(ms&&ms.jam))V.tg.rotation.y-=(e.clientX-dr.x)*k;V.gp.rotation.x=Math.max(-.33,Math.min(.1,V.gp.rotation.x+(e.clientY-dr.y)*k));dr.x=e.clientX;dr.y=e.clientY;});
   ["pointerup","pointercancel"].forEach(ev=>el.addEventListener(ev,e=>{if(dr&&e.pointerId===dr.id)dr=null;}));}
 function brdSight(on){brdScopeEl();BRD.sight=!!on&&!!BRD.my;$("brdScope").hidden=!BRD.sight;$("aimBtn").setAttribute("aria-pressed",BRD.sight);
@@ -4395,7 +4396,7 @@ function heroPick(cx,cy){const el=renderer.domElement,r=el.getBoundingClientRect
 function heroDefault(){const d=new THREE.Vector3();camera.getWorldDirection(d);d.y=0;if(d.lengthSq()<1e-6)d.set(0,0,1);d.normalize();const p=camera.position.clone().addScaledVector(d,7);p.y=heroTerrain(p.x,p.z);return p;}
 function heroUI(){const h=$("heroHud");if(!h)return;h.hidden=!(HERO.on||HERO.place);document.body.classList.toggle("heroOn",HERO.on);$("heroPlaceTxt").hidden=!HERO.place;
   $("heroBtn").setAttribute("aria-pressed",HERO.on||HERO.place);$("hRun").setAttribute("aria-pressed",HERO.run);try{wpUI();}catch(e){}["heroJoy","hRun","hJump","hCam"].forEach(i=>{if($(i))$(i).hidden=!HERO.on;});}
-function heroOn(on){const was=HERO.on;HERO.on=!!on;HERO.keys={};HERO.joy.x=HERO.joy.y=0;
+function heroOn(on){if(typeof Z46!=="undefined"&&Z46&&!!on!==HERO.on){Z46.heroReset();Z46.pending=0;}const was=HERO.on;HERO.on=!!on;HERO.keys={};HERO.joy.x=HERO.joy.y=0;
   if(on&&!was){HERO.save={p:camera.position.clone(),t:controls?controls.target.clone():null};if(controls)controls.enabled=false;HERO.cy=HERO.yaw;HERO.camP=null;
     $("res").textContent="Персонаж на месте. "+(matchMedia&&matchMedia("(pointer:coarse)").matches?"Джойстик слева — идти, перетаскивание справа — камера, кнопки «Бег» и «Прыжок».":"WASD — идти, Shift — бег, Пробел — прыжок, мышь с зажатой кнопкой — камера, колесо — дальше/ближе, Esc — выход.");}
   if(!on&&was){try{WP.aim=false;WP.trig=false;WP.aimK=0;if(WP.fov0!=null){camera.fov=WP.fov0;camera.updateProjectionMatrix();WP.fov0=null;}}catch(e){}if(controls){controls.enabled=true;if(HERO.g)controls.target.copy(HERO.g.position).add(new THREE.Vector3(0,1,0));controls.update();}}
@@ -4418,7 +4419,7 @@ function heroTick(dt){if(HERO.g&&HERO.g.userData.lb){const u=HERO.g.userData.lb;
     /* камера за плечом: плавно догоняет, не уходит в стены */
     const ak=WP.aimK,fwd=new THREE.Vector3(Math.sin(H.cy),0,Math.cos(H.cy)),rt=new THREE.Vector3(-fwd.z,0,fwd.x),cd=H.cd*(H.spd>3?1.12:1)*(1-ak)+(WPN[WP.sel].scope?.9:(H.mob?2.1:1.7))*ak,cpE=H.cp-.25*ak;
     if(H.mob===undefined)H.mob=matchMedia("(pointer:coarse)").matches;const tg=P.clone().add(new THREE.Vector3(0,1.5+.12*ak,0)).addScaledVector(rt,(H.mob?-.1:-.38)*(1-ak)+(H.mob?-.22:-.55)*ak);/* на телефоне героиня правее и выше джойстика */
-    const back=new THREE.Vector3(-fwd.x*Math.cos(cpE),Math.sin(cpE),-fwd.z*Math.cos(cpE));let dist=cd;const hc=heroCast(tg,back,cd+.25);if(hc)dist=Math.max(.6,hc.distance-.25);
+    const back=new THREE.Vector3(-fwd.x*Math.cos(cpE),Math.sin(cpE),-fwd.z*Math.cos(cpE));let dist=cd;const hc=typeof Z46!=="undefined"&&Z46?Z46.hero(tg,back,cd):heroCast(tg,back,cd+.25);if(hc)dist=Math.max(.6,hc.distance-.25);
     const want=tg.clone().addScaledVector(back,dist);const gy=heroTerrain(want.x,want.z)+.3;if(want.y<gy)want.y=gy;
     if(!H.camP)H.camP=want.clone();else H.camP.lerp(want,1-Math.exp(-dt*(hc?20:9)));camera.position.copy(H.camP);camera.lookAt(tg.clone().addScaledVector(fwd,2).add(_hv.set(0,H.mob?-.75:0,0)).lerp(tg.clone().addScaledVector(back,-20),ak));}
   /* анимация: шаг с покачиванием бёдер, встречный поворот плеч, перекат стопы; бег, прыжок, дыхание в покое */
@@ -4572,7 +4573,7 @@ function heroWpnTick(dt){const H=HERO;if(!H.g)return;const U=H.g.userData,w=WPN[
   const armed=!!G&&H.g.visible;if(!H.on&&!WP.dbg){WP.aim=false;WP.trig=false;}
   WP.aimK+=((armed&&WP.aim&&(H.on||WP.dbg)&&WP.rl<=0?1:0)-WP.aimK)*Math.min(1,dt*10);
   /* поле зрения в прицеле: ближе; для СВД — как в оптике */
-  if(WP.aimK>.01&&H.on){if(WP.fov0==null)WP.fov0=camera.fov;const f=WP.fov0+((w.scope?18:44)-WP.fov0)*WP.aimK;if(Math.abs(camera.fov-f)>.01){camera.fov=f;camera.updateProjectionMatrix();}}
+  if(WP.aimK>.01&&H.on){if(WP.fov0==null)WP.fov0=camera.fov;const f=WP.fov0+((w.scope?(typeof Z46!=="undefined"&&Z46&&Z46.modeNow()==="scope"?Z46.sight:18):44)-WP.fov0)*WP.aimK;if(Math.abs(camera.fov-f)>.01){camera.fov=f;camera.updateProjectionMatrix();}}
   else if(WP.fov0!=null){camera.fov=WP.fov0;camera.updateProjectionMatrix();WP.fov0=null;}
   wpUI.t=(wpUI.t||0)+dt;if(wpUI.t>.2){wpUI.t=0;wpUI();}
   for(const q of [1,-1]){const f=U.arm[q].fg;if(f)f.forEach((g,i)=>{g.rotation.z=-q*(armed?(q<0||!w.pistol?1.25+i*.08:1.0):.18);});}
@@ -4627,7 +4628,7 @@ try{(function(){const modes=document.querySelector(".modes");if(!modes)return;co
   /* камера: перетаскивание по сцене (мышь или палец справа), колесо — расстояние; касание земли в режиме установки ставит героиню */
   const el=renderer.domElement;let cam=null,dn=null;
   el.addEventListener("pointerdown",e=>{dn={x:e.clientX,y:e.clientY,t:performance.now()};if(HERO.on){cam={id:e.pointerId,x:e.clientX,y:e.clientY};}});
-  el.addEventListener("pointermove",e=>{if(!HERO.on||!cam||e.pointerId!==cam.id)return;HERO.cy-=(e.clientX-cam.x)*.006;HERO.cp=Math.max(WP.aimK>.5?-.6:-.25,Math.min(1.1,HERO.cp+(e.clientY-cam.y)*.004*(WP.aimK>.5&&WPN[WP.sel].scope?.35:1)));HERO.cy+=(e.clientX-cam.x)*.006*(WP.aimK>.5&&WPN[WP.sel].scope?.65:0);cam.x=e.clientX;cam.y=e.clientY;});
+  el.addEventListener("pointermove",e=>{if(!HERO.on||!cam||e.pointerId!==cam.id)return;if(typeof Z46!=="undefined"&&Z46&&(Z46.multi&&e.pointerType==="touch"||Z46.heroDrag)){cam.x=e.clientX;cam.y=e.clientY;return;}HERO.cy-=(e.clientX-cam.x)*.006;HERO.cp=Math.max(WP.aimK>.5?-.6:-.25,Math.min(1.52,HERO.cp+(e.clientY-cam.y)*.004*(WP.aimK>.5&&WPN[WP.sel].scope?.35:1)));HERO.cy+=(e.clientX-cam.x)*.006*(WP.aimK>.5&&WPN[WP.sel].scope?.65:0);cam.x=e.clientX;cam.y=e.clientY;});
   el.addEventListener("pointerup",e=>{if(cam&&e.pointerId===cam.id)cam=null;if(HERO.place&&dn&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)<10){const p=heroPick(e.clientX,e.clientY);if(p)heroSpawn(p);else $("res").textContent="Здесь нет земли — коснитесь поверхности.";}dn=null;});
   el.addEventListener("pointercancel",()=>{cam=null;dn=null;});
   el.addEventListener("wheel",e=>{if(!HERO.on)return;HERO.cd=Math.max(1.6,Math.min(8,HERO.cd*(e.deltaY>0?1.1:.9)));e.preventDefault();e.stopImmediatePropagation();},{passive:false,capture:true});
@@ -4893,13 +4894,14 @@ function tickBody(t){
   if(S.view===3&&!reduce){const sh=shots[0];
     if(sh){const tp=sh.tr.position,d=tp.clone().sub(sh.pp||sh.from);sh.pp=tp.clone();if(d.length()<1e-4)d.set(0,0,1);d.normalize();
       const side=new THREE.Vector3(d.z,0,-d.x);if(side.length()<1e-3)side.set(1,0,0);side.normalize();
-      const cd=Math.max(3.2,(sh.tr.userData&&sh.tr.userData.len||0)*3.2);camera.position.set(tp.x-d.x*cd+side.x*cd*.38,Math.max(.6,tp.y-d.y*cd+cd*.22),tp.z-d.z*cd+side.z*cd*.38);if(controls)controls.target.copy(tp);else camera.lookAt(tp);S.followHold=1.5;}
+      const cd=Math.max(3.2,(sh.tr.userData&&sh.tr.userData.len||0)*3.2);camera.position.set(tp.x-d.x*cd+side.x*cd*.38,Math.max(.6,tp.y-d.y*cd+cd*.22),tp.z-d.z*cd+side.z*cd*.38);if(controls)controls.target.copy(tp);else camera.lookAt(tp);if(typeof Z46!=="undefined"&&Z46&&controls)Z46.projectile("shot");S.followHold=1.5;}
     else if(S.followHold>0){S.followHold-=dt;}
-    else{const v=views[3];camera.position.lerp?camera.position.lerp(new THREE.Vector3(...v.p),Math.min(1,dt*2)):0;if(controls)controls.target.set(...v.t);}}
+    else{const v=views[3];camera.position.lerp?camera.position.lerp(typeof Z46!=="undefined"&&Z46?Z46.idleProjectile():new THREE.Vector3(...v.p),Math.min(1,dt*2)):0;if(controls)controls.target.set(...v.t);}}
   try{camTick(dt);}catch(e){}try{if(typeof mdlAnimTick==="function")mdlAnimTick(dt);}catch(e){}if(controls)controls.update();
   let jit=null;if(S.cam>0&&!reduce){S.cam=Math.max(0,S.cam-dt*1.8);const k=(REDUCE_OS?.3:1)*S.cam*(views&&$("v2").getAttribute("aria-pressed")==="true"?.12:.04);jit=new THREE.Vector3(R(-k,k),R(-k,k),R(-k,k));camera.position.add(jit);}
   try{heroTick(dt);}catch(e){if(!HERO.er){HERO.er=1;console.error("hero",e);}}
   try{shadowFit();shockTick(dtv);}catch(e){}try{hazeTick(dtv);}catch(e){}
+  try{if(typeof Z46!=="undefined"&&Z46)Z46.post();}catch(e){if(Z46&&!Z46.ep){Z46.ep=1;console.error("v46 camera constraints",e);}}
   renderFrame();try{postWatch(dt);}catch(e){}
   if(jit)camera.position.sub(jit);
 }
@@ -4914,7 +4916,7 @@ $("slow").onclick=()=>{S.slow=!S.slow;$("slow").setAttribute("aria-pressed",S.sl
 $("newBarrel").onclick=()=>{S.wear=0;S.wornMsg=false;S.balCache=null;updBal();$("res").textContent="Ствол заменён.";};
 {let down=null;const el=renderer.domElement;
   if(el.addEventListener){el.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};});
-  el.addEventListener("pointerup",e=>{if(!down||!S.aimMode||!THREE.Raycaster)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y),dtp=performance.now()-down.t;down=null;if(mv>8||dtp>400)return;
+  el.addEventListener("pointerup",e=>{if(typeof Z46!=="undefined"&&Z46&&e.pointerType==="touch"&&Z46.multi){down=null;return;}if(!down||!S.aimMode||!THREE.Raycaster)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y),dtp=performance.now()-down.t;down=null;if(mv>8||dtp>400)return;
     const r=el.getBoundingClientRect(),m=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new THREE.Raycaster();rc.setFromCamera(m,camera);
     const hit=rc.intersectObjects(layers.filter(l=>l.mesh&&l.mesh.visible!==false).map(l=>l.mesh),false)[0];if(!hit)return;
     const lp=plate.worldToLocal(hit.point.clone());if(!PL.inside([lp.x,lp.y],S.poly))return;
@@ -9965,7 +9967,7 @@ function bldBoot(){const sel=$("bldAim");if(!sel)return;sel.innerHTML='<option v
   if($("bldTest"))$("bldTest").innerHTML=bMatTest();
   /* касание здания на экране ставит точку прицеливания (короткое касание без сдвига; вращение камеры не мешает) */
   const el=renderer.domElement;let dn=null;if(el.addEventListener){el.addEventListener("pointerdown",e=>{dn={x:e.clientX,y:e.clientY,t:performance.now()};});
-    el.addEventListener("pointerup",e=>{if(!dn||!S.bld||S.pvoPlace||(S.hero&&(S.hero.on||S.hero.place))){dn=null;return;}const mv=Math.hypot(e.clientX-dn.x,e.clientY-dn.y),dtp=performance.now()-dn.t;dn=null;if(mv>8||dtp>400)return;try{bldPick(e.clientX,e.clientY);}catch(er){console.error(er);}});}}
+    el.addEventListener("pointerup",e=>{if(typeof Z46!=="undefined"&&Z46&&e.pointerType==="touch"&&Z46.multi){dn=null;return;}if(!dn||!S.bld||S.pvoPlace||(S.hero&&(S.hero.on||S.hero.place))){dn=null;return;}const mv=Math.hypot(e.clientX-dn.x,e.clientY-dn.y),dtp=performance.now()-dn.t;dn=null;if(mv>8||dtp>400)return;try{bldPick(e.clientX,e.clientY);}catch(er){console.error(er);}});}}
 try{bldBoot();}catch(e){console.error(e);}
 
 /* ===== v65: крылатые ракеты и дроны самолётного типа =====
@@ -10799,9 +10801,9 @@ function pvoUI(){if(!$("pvoSys"))return;$("pvoSys").innerHTML=PVO_KEYS.map(k=>`<
   $("pvoTestBtn").onclick=()=>{$("pvoTest").innerHTML=pvoTestHTML();};
   const el=renderer.domElement;let dn=null,d2=null;if(el.addEventListener){el.addEventListener("pointerdown",e=>{dn={x:e.clientX,y:e.clientY,t:performance.now()};d2={x:e.clientX,y:e.clientY,t:performance.now()};});
     /* касание комплекса ПВО выбирает его целью (повторное касание или касание в другом месте — снимает) */
-    el.addEventListener("pointerup",e=>{if(!d2||PVO.place||!PVO.u.length){d2=null;return;}const mv=Math.hypot(e.clientX-d2.x,e.clientY-d2.y),dtp=performance.now()-d2.t;d2=null;if(mv>8||dtp>450)return;
+    el.addEventListener("pointerup",e=>{if(typeof Z46!=="undefined"&&Z46&&e.pointerType==="touch"&&Z46.multi){d2=null;return;}if(!d2||PVO.place||!PVO.u.length){d2=null;return;}const mv=Math.hypot(e.clientX-d2.x,e.clientY-d2.y),dtp=performance.now()-d2.t;d2=null;if(mv>8||dtp>450)return;
       const u=pvoPickUnit(e.clientX,e.clientY);if(u)pvoSelect(PVO.sel===u?null:u,false);else if(PVO.sel)pvoSelect(null,false);});
-    el.addEventListener("pointerup",e=>{if(!dn||!PVO.place){dn=null;return;}const mv=Math.hypot(e.clientX-dn.x,e.clientY-dn.y),dtp=performance.now()-dn.t;dn=null;if(mv>8||dtp>450)return;
+    el.addEventListener("pointerup",e=>{if(typeof Z46!=="undefined"&&Z46&&e.pointerType==="touch"&&Z46.multi){dn=null;return;}if(!dn||!PVO.place){dn=null;return;}const mv=Math.hypot(e.clientX-dn.x,e.clientY-dn.y),dtp=performance.now()-dn.t;dn=null;if(mv>8||dtp>450)return;
       const p=pvoPick(e.clientX,e.clientY);if(!p){if(!S.lock)$("res").textContent="Касание не попало в землю — коснитесь земли.";return;}
       const t=pvoTarget();if(Math.hypot(p.x-t.x,p.z-t.z)>6000){$("res").textContent="Слишком далеко от цели — ставьте ближе 6 км.";return;}
       const u=pvoAdd($("pvoSys").value,p);setP(false);if(u&&!S.lock)$("res").textContent=`${PVO_SYS[u.k].n} поставлен: ${pKm(Math.hypot(p.x-t.x,p.z-t.z))} от цели.`;});}
@@ -11244,7 +11246,7 @@ function camGY(x,z){try{if(typeof pvoGY==="function")return pvoGY(x,z);}catch(e)
 function camSetup(){if(!controls)return;Object.assign(controls,{minDistance:.6,maxDistance:9000,zoomSpeed:1.25,rotateSpeed:.8,panSpeed:1.15,screenSpacePanning:true,enableDamping:true,dampingFactor:.12,maxPolarAngle:Math.PI*.497,enableZoom:true,enablePan:true,enableRotate:true});
   try{camera.near=.08;camera.updateProjectionMatrix();}catch(e){}
   const el=renderer.domElement;let last=null;if(!el.addEventListener)return;
-  el.addEventListener("pointerup",e=>{const now=performance.now();if(last&&now-last.t<330&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<28){camFocus(e.clientX,e.clientY);last=null;}else last={t:now,x:e.clientX,y:e.clientY};});
+  el.addEventListener("pointerup",e=>{if(typeof Z46!=="undefined"&&Z46&&e.pointerType==="touch"&&Z46.multi){last=null;return;}const now=performance.now();if(last&&now-last.t<330&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<28){camFocus(e.clientX,e.clientY);last=null;}else last={t:now,x:e.clientX,y:e.clientY};});
   el.addEventListener("dblclick",e=>{e.preventDefault();camFocus(e.clientX,e.clientY);});}
 function camFocus(cx,cy){if(!controls)return;const el=renderer.domElement,r=el.getBoundingClientRect(),rc=new THREE.Raycaster();camera.updateMatrixWorld(true);
   rc.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1),camera);let p=null;
@@ -11256,6 +11258,7 @@ function camFocus(cx,cy){if(!controls)return;const el=renderer.domElement,r=el.g
 function camTick(dt){if(!controls)return;
   if(CAM.f){const F=CAM.f;F.k=Math.min(1,F.k+dt/.45);const e=F.k*F.k*(3-2*F.k);controls.target.lerpVectors(F.t0,F.t1,e);camera.position.lerpVectors(F.c0,F.c1,e);if(F.k>=1)CAM.f=null;}
   /* точка вращения не ближе 3 м: при приближении она уходит вперёд по взгляду */
+  if(typeof Z46!=="undefined"&&Z46){try{Z46.tick();}catch(e){if(!Z46.er){Z46.er=1;console.error("v46 zoom",e);}}return;}
   if(S.view!==3){const d=camera.position.distanceTo(controls.target);if(d<3){const dir=controls.target.clone().sub(camera.position);if(dir.lengthSq()<1e-8)camera.getWorldDirection(dir);dir.normalize();controls.target.copy(camera.position).addScaledVector(dir,3);}}
   /* не под землю */
   const gy=camGY(camera.position.x,camera.position.z)+.35;if(camera.position.y<gy)camera.position.y=gy;}
@@ -12085,6 +12088,475 @@ function v43Decor(){if(!BLD||BLD.v43d)return;BLD.v43d=1;const g=new THREE.Group(
 
 const _v43HM=heroModel;heroModel=function(){const G=_v43HM();if(!V43_OLD_LOOK)try{v43Person(G);}catch(e){console.error("v43 person",e);}return G;};
 try{const _v43db=bldTick;bldTick=function(dt){_v43db(dt);try{if(S.bld)v43Decor();}catch(e){if(!BLD||!BLD.v43e){if(BLD)BLD.v43e=1;console.error("v43 decor",e);}}};}catch(e){console.error(e);}
+/* ===== v46: свободное плавное приближение во всех режимах камеры ===== */
+var Z46=null;
+try{(function(){
+ if(!controls||!renderer||!renderer.domElement)return;
+ const el=renderer.domElement,V=THREE.Vector3,MIN=1.2,MAX=2000;
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ const Z=Z46={pending:0,x:null,y:null,proj:1,projBase:3.5,sight:12,mode:null,touches:new Map(),multi:false,multiEnd:0,
+   last:performance.now(),prevC:camera.position.clone(),prevT:controls.target.clone(),active:0,error:0,pan:new V(),panWant:new V(),pinchV:0,pinchT:0};
+ Object.assign(controls,{minDistance:MIN,maxDistance:MAX,minPolarAngle:.02,maxPolarAngle:Math.PI*.54,
+   enableDamping:true,dampingFactor:.12,enablePan:true,enableRotate:true,zoomToCursor:false});
+ if(THREE.MOUSE)controls.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};
+ if(THREE.TOUCH)controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
+ el.style.touchAction="none";
+
+ function mode(){
+   if(typeof BRD!=="undefined"&&BRD.sight)return "sight";
+   if(typeof HERO!=="undefined"&&HERO.on){try{if(WP.aim&&WPN[WP.sel].scope)return "scope";}catch(e){}return "hero";}
+   if(S.view===3&&!reduce)return "proj";
+   return controls.enabled?"orbit":"none";
+ }
+ Z.modeNow=mode;
+ function syncMode(){const m=mode();if(m!==Z.mode){
+   const prev=Z.mode;Z.mode=m;Z.pending=0;
+   if(m==="sight")Z.sight=12;
+   if(m==="scope")Z.sight=18;
+   if(m==="hero"&&prev!=="scope"){Z.pan.set(0,0,0);Z.panWant.set(0,0,0);}
+   remember();
+ }return m;}
+ function remember(){Z.prevC.copy(camera.position);Z.prevT.copy(controls.target);}
+ Z.reset=function(){Z.pending=0;Z.x=Z.y=null;CAM.f=null;if(S.view===3)Z.proj=1;remember();};
+ Z.multiActive=()=>Z.multi||performance.now()<Z.multiEnd;
+
+ const ground=(x,z)=>{try{return Math.max(camGY(x,z),typeof heroTerrain==="function"&&Math.abs(x)<40&&z>-60&&z<560?0:-Infinity);}catch(e){return camGY(x,z);}};
+ Z.ground=ground;
+
+ /* пересечение отрезка с основными объектами; здания — по их аналитическим элементам */
+ const boxes=new WeakMap(),ray=new THREE.Ray(),tmpHit=new V();
+ function localBox(obj){
+   const now=performance.now();let c=boxes.get(obj);
+   if(c&&(now-c.t<4000))return c.box;
+   obj.updateWorldMatrix(true,true);
+   const inv=obj.matrixWorld.clone().invert(),b=new THREE.Box3(),tb=new THREE.Box3(),m=new THREE.Matrix4();
+   obj.traverseVisible(o=>{
+     if(!o.isMesh||!o.geometry||o.isInstancedMesh||o.userData.decor||o.userData.lb)return;
+     const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();if(!g.boundingBox)return;
+     m.multiplyMatrices(inv,o.matrixWorld);tb.copy(g.boundingBox).applyMatrix4(m);b.union(tb);
+   });
+   boxes.set(obj,{t:now,box:b});return b;
+ }
+ function visible(o){if(!o)return false;for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;}
+ function roots(hero){
+   const R=[];
+   if(!S.bld&&!S.veh&&typeof plate!=="undefined"&&visible(plate))R.push(plate);
+   if(S.veh&&typeof VEH!=="undefined"&&VEH&&visible(VEH.g))R.push(VEH.g);
+   if(typeof BRD!=="undefined"&&BRD.my){const M=brdMine();if(M&&visible(M.g)&&!R.includes(M.g))R.push(M.g);}
+   if(!hero&&typeof tank!=="undefined"&&visible(tank))R.push(tank);
+   return R;
+ }
+ function cast(o,d,far,hero=false){
+   let best=Infinity;
+   try{if(S.bld&&BLD&&BLD.g.visible){
+     BLD.g.updateWorldMatrix(true,false);
+     const lo=BLD.g.worldToLocal(o.clone()),le=BLD.g.worldToLocal(o.clone().add(d)),ld=le.sub(lo);
+     const O=[lo.x,lo.y,lo.z],D=[ld.x,ld.y,ld.z];
+     for(const e of BLD.E){
+       if(e.st===2||e.dead)continue;
+       const h=bHit(e,O,D);
+       if(!h||h.t0<.001||h.t0>far||h.t0>=best||h.t1-h.t0<.003)continue;
+       if(e.st===1&&e.cl){const c=bCellAt(e,bPt(O,D,h.t0));if(!c||e.cl.ix[c]<0)continue;}
+       best=h.t0;
+     }
+   }}catch(e){if(!Z.error){Z.error=1;console.warn("camera collision",e);}}
+   for(const obj of roots(hero)){
+     try{
+       const b=localBox(obj);if(b.isEmpty())continue;
+       obj.updateWorldMatrix(true,false);
+       const lo=obj.worldToLocal(o.clone());if(b.containsPoint(lo))continue;
+       const end=obj.worldToLocal(o.clone().add(d)),ld=end.sub(lo),scale=ld.length();
+       if(scale<1e-9)continue;
+       ray.origin.copy(lo);ray.direction.copy(ld).multiplyScalar(1/scale);
+       const h=ray.intersectBox(b,tmpHit);
+       if(h){const t=h.distanceTo(lo)/scale;if(t<=far&&t<best)best=t;}
+     }catch(e){}
+   }
+   return best;
+ }
+ Z.cast=cast;
+
+ function safeFraction(a,b,margin=.85){
+   const len=a.distanceTo(b);if(len<1e-5)return 1;
+   const dir=b.clone().sub(a).multiplyScalar(1/len);
+   const h=cast(a,dir,len+margin);
+   if(!isFinite(h))return 1;
+   return clamp((h-margin)/len,0,1);
+ }
+
+ function limits(m){
+   if(m==="sight"||m==="scope")return [camera.fov,2.5,65];
+   if(m==="hero")return [HERO.cd,MIN,MAX];
+   if(m==="proj")return [Z.projBase*Z.proj,MIN,MAX];
+   return [camera.position.distanceTo(controls.target),MIN,MAX];
+ }
+ Z.add=function(log,x=null,y=null){
+   const m=syncMode();if(m==="none"||!isFinite(log)||Math.abs(log)<1e-7)return;
+   CAM.f=null;
+   if(Z.pending&&Math.sign(Z.pending)!==Math.sign(log))Z.pending=0;
+   const [d,mn,mx]=limits(m);
+   /* у границ чувствительность плавно снижается */
+   const edge=log<0?(d-mn)/Math.max(mn*.8,.5):(mx-d)/(mx*.12);
+   const soft=.35+.65*clamp(edge,0,1);
+   const goal=clamp(Math.log(Math.max(d,.01))+Z.pending+log*soft,Math.log(mn),Math.log(mx));
+   Z.pending=goal-Math.log(Math.max(d,.01));
+   Z.x=x;Z.y=y;Z.active=performance.now();
+ };
+ function consume(a){
+   if(!Z.pending)return 0;
+   let s=Z.pending*a;
+   if(Math.abs(Z.pending)<.0004)s=Z.pending;
+   Z.pending-=s;return s;
+ }
+
+ function zoomOrbit(s){
+   const C=camera.position,T=controls.target,d=C.distanceTo(T);
+   if(d<1e-6)return;
+   const nd=clamp(d*Math.exp(s),MIN,MAX),f=nd/d;
+   if(Math.abs(f-1)<1e-8){Z.pending=0;return;}
+   const c1=T.clone().add(C.clone().sub(T).multiplyScalar(f));
+   const t1=T.clone();
+   const following=S.view===2&&((S.veh&&S.drive&&S.drive.on)||(typeof BRD!=="undefined"&&BRD.my));
+   if(Z.x!=null&&Z.y!=null&&!following){
+     const r=el.getBoundingClientRect(),rc=new THREE.Raycaster();
+     camera.updateMatrixWorld(true);
+     rc.setFromCamera(new THREE.Vector2((Z.x-r.left)/r.width*2-1,-(Z.y-r.top)/r.height*2+1),camera);
+     const fw=T.clone().sub(C).normalize(),den=rc.ray.direction.dot(fw);
+     if(den>.1){
+       const P=C.clone().addScaledVector(rc.ray.direction,d/den);
+       /* приближение к курсору; при отдалении цель постепенно возвращается, если курсор тот же */
+       let weight=1;
+       if(s>0)weight=.35;
+       const shift=P.sub(T).multiplyScalar((1-f)*weight);
+       const nt=T.clone().add(shift);
+       nt.y=Math.max(nt.y,ground(nt.x,nt.z));
+       shift.subVectors(nt,T);
+       c1.add(shift);t1.add(shift);
+     }
+   }
+   let fr=1;
+   if(s<0)fr=safeFraction(C,c1,.9);
+   else{
+     /* при отдалении камера также не проходит сквозь стены за спиной */
+     fr=safeFraction(C,c1,.6);
+   }
+   if(s<0&&fr<.98){
+     /* замедление перед поверхностью */
+     fr=Math.max(fr,0);
+   }
+   const before=C.clone(),bt=T.clone();
+   C.lerpVectors(before,c1,fr);T.lerpVectors(bt,t1,fr);
+   if(fr<.98){
+     if(fr<.08){Z.pending=0;Z.blocked=performance.now();}
+   }else Z.blocked=0;
+   remember();
+ }
+
+ function panDelta(dx,dy,d){
+   const h=Math.max(1,el.clientHeight||innerHeight);
+   const k=2*d*Math.tan(camera.fov*Math.PI/360)/h;
+   const right=new V().setFromMatrixColumn(camera.matrixWorld,0).normalize();
+   const up=new V().setFromMatrixColumn(camera.matrixWorld,1).normalize();
+   return right.multiplyScalar(-dx*k).addScaledVector(up,dy*k);
+ }
+
+ window.addEventListener("wheel",e=>{
+   if(e.target!==el)return;
+   const m=syncMode();if(m==="none")return;
+   let dy=e.deltaY;
+   if(e.deltaMode===1)dy*=16;else if(e.deltaMode===2)dy*=Math.max(100,el.clientHeight);
+   if(!dy&&e.deltaX)dy=0;
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!dy)return;
+   Z.add(dy*(e.ctrlKey?.008:.0018),e.clientX,e.clientY);
+ },{passive:false,capture:true});
+
+ /* средняя кнопка сохраняет плавное масштабирование */
+ let middleY=null;
+ const oldMiddle=controls._handleMouseMoveDolly;
+ controls._handleMouseMoveDolly=function(e){
+   if(middleY==null)middleY=e.clientY;
+   const dy=e.clientY-middleY;middleY=e.clientY;
+   Z.add(dy*.004);
+ };
+ controls._handleTouchMoveDolly=function(){};
+
+ let gesture=null;
+ function pair(){
+   const a=[...Z.touches.values()];if(a.length<2)return null;
+   return {d:Math.max(4,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)),x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};
+ }
+ window.addEventListener("pointerdown",e=>{
+   if(e.target===el&&e.pointerType!=="touch"&&e.button===1)middleY=e.clientY;
+   if(e.pointerType!=="touch"){
+     if(e.target===el){
+       Z.active=performance.now();
+       if(HERO.on&&(e.button===1||(e.button===0&&e.shiftKey))){
+         Z.heroDrag={id:e.pointerId,x:e.clientX,y:e.clientY};
+       }
+     }
+     return;
+   }
+   if(e.target!==el)return;
+   if(Z.touches.size===0)Z.multi=false;
+   Z.touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   Z.active=performance.now();
+   if(Z.touches.size>=2){
+     Z.multi=true;gesture=pair();Z.pinchV=0;
+     controls._sphericalDelta&&controls._sphericalDelta.set(0,0,0);
+   }
+ },{capture:true,passive:true});
+
+ window.addEventListener("pointermove",e=>{
+   if(Z.heroDrag&&e.pointerId===Z.heroDrag.id){
+     const H=Z.heroDrag;Z.panWant.add(panDelta(e.clientX-H.x,e.clientY-H.y,HERO.cd));
+     H.x=e.clientX;H.y=e.clientY;
+   }
+   if(e.pointerType!=="touch"||!Z.touches.has(e.pointerId))return;
+   Z.touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   Z.active=performance.now();
+   const p=pair();if(!p){gesture=null;return;}
+   if(!gesture){gesture=p;return;}
+   const log=Math.log(gesture.d/p.d),now=performance.now();
+   if(Math.abs(log)>1e-5){
+     Z.add(log,p.x,p.y);
+     const dt=Math.max(.008,(now-Z.pinchT)/1000);
+     if(now-Z.pinchT<150)Z.pinchV=clamp(Z.pinchV*.5+.5*log/dt,-5,5);else Z.pinchV=0;
+     Z.pinchT=now;
+   }
+   const m=mode();
+   if(m==="hero")Z.panWant.add(panDelta(e.type==="pointermove"?p.x-gesture.x:0,p.y-gesture.y,HERO.cd));
+   gesture=p;
+ },{capture:true,passive:true});
+
+ function endPointer(e){
+   if(Z.heroDrag&&e.pointerId===Z.heroDrag.id)Z.heroDrag=null;
+   if(e.button===1)middleY=null;
+   if(e.pointerType!=="touch"||!Z.touches.has(e.pointerId))return;
+   if(Z.touches.size===2&&e.type==="pointerup"&&performance.now()-Z.pinchT<90&&Z.pinchV){
+     Z.add(clamp(Z.pinchV*.055,-.22,.22),Z.x,Z.y);Z.pinchV=0;
+   }
+   Z.touches.delete(e.pointerId);
+   gesture=pair();
+   if(Z.multi)Z.multiEnd=performance.now()+450;
+   Z.active=performance.now();
+   if(Z.touches.size===0){
+     /* флаг снимается следующим одиночным касанием */
+   }
+ }
+ window.addEventListener("pointerup",endPointer,{capture:true,passive:true});
+ window.addEventListener("pointercancel",endPointer,{capture:true,passive:true});
+ window.addEventListener("blur",()=>{Z.touches.clear();gesture=null;Z.heroDrag=null;middleY=null;});
+
+ for(const type of ["touchstart","touchmove"]){
+   el.addEventListener(type,e=>{
+     if((type==="touchmove"||e.touches.length>1)&&e.cancelable)e.preventDefault();
+   },{passive:false});
+ }
+ for(const type of ["gesturestart","gesturechange","gestureend"]){
+   el.addEventListener(type,e=>{if(e.cancelable)e.preventDefault();},{passive:false});
+ }
+ el.addEventListener("pointerdown",()=>{CAM.f=null;},{passive:true});
+
+ function constrainGround(){
+   const c=camera.position,t=controls.target;
+   const tg=ground(t.x,t.z);
+   if(t.y<tg){const dy=tg-t.y;t.y+=dy;c.y+=dy;}
+   const g=ground(c.x,c.z)+.22;
+   if(c.y<g){
+     const r=c.distanceTo(t),yy=g-t.y,hx=c.x-t.x,hz=c.z-t.z,hl=Math.hypot(hx,hz);
+     if(r>Math.abs(yy)){
+       const nh=Math.sqrt(Math.max(0,r*r-yy*yy));
+       if(hl>1e-6)c.set(t.x+hx/hl*nh,g,t.z+hz/hl*nh);else c.set(t.x,g,t.z+nh);
+     }else c.y=g;
+     const g2=ground(c.x,c.z)+.22;if(c.y<g2)c.y=g2;
+   }
+ }
+ Z.constrainGround=constrainGround;
+
+ Z.tick=function(){
+   const now=performance.now(),dt=clamp((now-Z.last)/1000,0,.25);Z.last=now;
+   const m=syncMode();
+   const a=1-Math.exp(-dt*(Z.touches.size>=2?22:11));
+   Z.dt=dt;Z.a=a;
+   if(m==="orbit"){
+     const s=consume(a);if(s)zoomOrbit(s);
+   }else if(m==="hero"){
+     const s=consume(a);if(s)HERO.cd=clamp(HERO.cd*Math.exp(s),MIN,MAX);
+     Z.pan.lerp(Z.panWant,a);
+   }else if(m==="proj"){
+     const s=consume(a);
+     if(s){
+       Z.proj=clamp(Z.projBase*Z.proj*Math.exp(s),MIN,MAX)/Z.projBase;
+       if(S.followHold>0&&!shots.length){
+         const off=camera.position.clone().sub(controls.target);
+         camera.position.copy(controls.target).addScaledVector(off,Math.exp(s));
+       }
+     }
+   }else if(m==="sight"||m==="scope"){
+     const s=consume(a);
+     if(s){
+       Z.sight=clamp(Z.sight*Math.exp(s),2.5,65);
+       if(m==="sight"){camera.fov=Z.sight;camera.updateProjectionMatrix();}
+     }
+   }
+ };
+
+ Z.projectile=function(kind){
+   const T=controls.target;
+   if(kind==="shot"){
+     const off=camera.position.clone().sub(T);Z.projBase=Math.max(.01,off.length());
+     const d=clamp(Z.projBase*Z.proj,MIN,MAX);
+     camera.position.copy(T).addScaledVector(off.normalize(),d);
+   }else if(kind==="idle"){
+     return; 
+   }
+ };
+ Z.idleProjectile=function(){
+   const v=views[3],t=new V(...v.t),p=new V(...v.p),off=p.clone().sub(t);
+   Z.projBase=Math.max(.01,off.length());
+   if(Math.abs(Z.proj-1)>1e-6){
+     const d=clamp(Z.projBase*Z.proj,MIN,MAX);
+     p.copy(t).addScaledVector(off.normalize(),d);
+   }
+   return p;
+ };
+
+ Z.hero=function(tg,back,cd){
+   const H=HERO;
+   if(Z.pan.lengthSq()>0)tg.addScaledVector(Z.pan,1-(WP.aimK||0));
+   let hc=null;
+   if(cd<12){
+     hc=heroCast(tg,back,Math.max(.1,cd+.25));
+   }else{
+     const h=cast(tg,back,cd+.25,true);
+     if(isFinite(h))hc={distance:h};
+   }
+   /* рельеф между персонажем и далёкой камерой */
+   if(cd>12){
+     const n=Math.min(48,Math.max(8,Math.ceil(cd/30)));
+     for(let i=1;i<=n;i++){
+       const t=cd*i/n;if(hc&&t>hc.distance)break;
+       const p=tg.clone().addScaledVector(back,t);
+       if(p.y<ground(p.x,p.z)+.25){hc={distance:Math.max(.8,cd*(i-1)/n)};break;}
+     }
+   }
+   return hc;
+ };
+
+ Z.post=function(){
+   const m=mode();
+   if(m==="orbit"){
+     /* вращение и сдвиг тоже не проводят камеру сквозь объекты */
+     if(performance.now()-Z.active<1200||controls.state!==-1){
+       const start=controls.target.clone().add(Z.prevC.clone().sub(Z.prevT));
+       const end=camera.position.clone();
+       if(start.distanceToSquared(end)>1e-8){
+         const fr=safeFraction(start,end,.35);
+         if(fr<1){
+           /* если вращение упирается в препятствие, приближаем камеру к точке вращения */
+           const T=controls.target,off=end.clone().sub(T),len=off.length();
+           let fixed=false;
+           if(len>MIN){
+             const hit=cast(T,off.clone().normalize(),len);
+             /* допустимо только если сама точка вращения находится со стороны новой камеры */
+             if(isFinite(hit)){
+               const candidate=T.clone().addScaledVector(off.clone().normalize(),Math.max(MIN,hit-.85));
+               if(safeFraction(start,candidate,.1)>=1){camera.position.copy(candidate);fixed=true;}
+             }
+           }
+           if(!fixed)camera.position.lerpVectors(start,end,fr);
+           camera.lookAt(controls.target);
+         }
+       }
+     }
+     constrainGround();camera.lookAt(controls.target);
+     remember();
+   }else if(m==="hero"||m==="proj"){
+     const c=camera.position,g=ground(c.x,c.z)+.22;
+     if(c.y<g)c.y=g;
+     if(m==="hero")Hcam();
+     remember();
+   }
+ };
+ function Hcam(){if(HERO.camP)HERO.camP.copy(camera.position);}
+
+ Z.heroReset=function(){Z.pan.set(0,0,0);Z.panWant.set(0,0,0);};
+
+ const oldRender=renderFrame;
+ function adjustAndRender(){
+   {
+     const m=mode();
+     let d=camera.position.distanceTo(controls.target);
+     if(m==="hero"&&HERO.g)d=camera.position.distanceTo(HERO.g.position);
+     if(m==="sight"||m==="scope")d=2;
+     const p=GFX_PRESETS[V45G.q]||GFX_PRESETS.high;
+     const high=V45G.q==="high"||V45G.q==="ultra";
+     const far=high?Math.max(p.far,9000):Math.max(p.far,Math.min(p.far+Math.max(0,d-100)*1.5,4500));
+     let near=clamp(d*.012,.035,high?1.2:.8);
+     if(d<12)near=clamp(d*.012,.025,.12);
+     /* небо удерживается внутри дальней плоскости */
+     if(typeof WORLD!=="undefined"&&WORLD&&WORLD.sky){
+       WORLD.sky.scale.setScalar(Math.min(1,far*.85/7000));
+     }
+     if(Math.abs(camera.near-near)>Math.max(.002,camera.near*.04)||camera.far!==far){
+       camera.near=near;camera.far=far;camera.updateProjectionMatrix();
+     }
+     const f=scene.fog;
+     let saved=null;
+     if(f&&d>100){
+       saved=f.isFogExp2?{density:f.density}:{near:f.near,far:f.far};
+       const wx=typeof WORLD!=="undefined"&&WORLD?WORLD.st.wx:{};
+       const heavy=clamp((wx.fog||0)*1.5,0,1);
+       const strength=(high?1:.55)*(1-heavy*.85);
+       if(f.isFogExp2){
+         const desired=Math.max(f.density,0)/(1+Math.max(0,d-100)/180);
+         f.density=f.density+(desired-f.density)*strength;
+       }else{
+         const extra=(d-100)*strength;
+         f.near+=extra;f.far+=extra*1.6;
+       }
+     }
+     try{return oldRender();}
+     finally{if(saved&&f){if(f.isFogExp2)f.density=saved.density;else{f.near=saved.near;f.far=saved.far;}}}
+   }
+ }
+ renderFrame=function(){return adjustAndRender();};
+
+ /* кнопки масштаба в панели камеры; удержание продолжает движение */
+ const st=document.createElement("style");
+ st.textContent=`#app canvas{touch-action:none;overscroll-behavior:none}
+ .z46{display:none;gap:3px}
+ @media (pointer:coarse),(max-width:760px){.z46{display:flex}}
+ .rail .z46 button{min-width:32px!important;width:32px;min-height:40px!important;font-size:24px;line-height:1;padding:0!important;flex:1;touch-action:none;user-select:none;-webkit-user-select:none}
+ #z46hero{position:fixed;right:max(10px,env(safe-area-inset-right,0px));top:calc(135px + env(safe-area-inset-top,0px));z-index:32;display:none;flex-direction:column;gap:4px}
+ @media (pointer:coarse),(max-width:760px){body.heroOn #z46hero{display:flex}}
+ #z46hero button{width:44px;height:44px;font-size:24px;background:rgba(16,18,14,.78);color:#eee;border:1px solid rgba(255,255,255,.3);touch-action:none;user-select:none}`;
+ document.head.appendChild(st);
+ function makeButtons(id){
+   const box=document.createElement("div");box.className=id==="z46hero"?"":"z46";box.id=id;
+   for(const [sign,label,aria] of [[-1,"+","Приблизить"],[1,"−","Отдалить"]]){
+     const b=document.createElement("button");b.type="button";b.textContent=label;b.title=aria;b.setAttribute("aria-label",aria);
+     b.dataset.zoom=sign<0?"in":"out";
+     let timer=null,rep=null;
+     const stop=()=>{clearTimeout(timer);clearInterval(rep);timer=rep=null;};
+     b.addEventListener("pointerdown",e=>{
+       e.preventDefault();e.stopPropagation();stop();Z.add(sign*.32);
+       try{b.setPointerCapture(e.pointerId);}catch(_){}
+       timer=setTimeout(()=>{rep=setInterval(()=>Z.add(sign*.16),90);},350);
+     });
+     ["pointerup","pointercancel","lostpointercapture"].forEach(t=>b.addEventListener(t,e=>{stop();e.stopPropagation();}));
+     b.addEventListener("click",e=>{e.stopPropagation();if(e.detail===0)Z.add(sign*.32);});
+     b.addEventListener("dblclick",e=>e.stopPropagation());
+     box.appendChild(b);
+   }
+   return box;
+ }
+ const rail=document.querySelector('.rail[aria-label="Камера"]')||document.querySelector(".rail");
+ if(rail)rail.appendChild(makeButtons("z46rail"));
+ document.body.appendChild(makeButtons("z46hero"));
+})();}catch(e){console.error("v46 camera init",e);}
+
 </script>
 <div id="loadMsg" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#e9e2c4;font:600 14px system-ui;background:rgba(20,22,16,.8);padding:10px 16px;border-radius:12px;z-index:50">Загрузка текстур…</div>
 <script>
