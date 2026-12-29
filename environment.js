@@ -51,7 +51,7 @@
       const k = Math.min(1, Math.max(0, (d - 25) / 120));      // 0 рядом с игровой зоной → плавный подъём дальше
       pos.setY(i, -0.05 + h(x, z) * k * k + (d > R * .7 ? (d - R * .7) * .25 : 0)); }
     tg.computeVertexNormals();
-    const terrMat = new THREE.MeshStandardMaterial({ map: tex("grass", "textures/env/grass.jpg", 90), normalMap: tex("grass_n", "textures/env/grass_normal.jpg", 90, false), roughness: .95, metalness: 0 });
+    const terrMat = new THREE.MeshStandardMaterial({ map: tex("grass_ai", "textures/ai/grass.webp", 90), normalMap: tex("grass_ai_n", "textures/ai/grass_n.webp", 90, false), roughnessMap: tex("grass_ai_r", "textures/ai/grass_r.webp", 90, false), roughness: .95, metalness: 0 });
     const terrain = noRay(new THREE.Mesh(tg, terrMat)); terrain.receiveShadow = true; terrain.position.y = -0.03; root.add(terrain); // чуть ниже игровой земли — без z-fighting
 
     /* ---------- 3. Растительность: инстансы billboard-ов (дерево/куст/трава) ---------- */
