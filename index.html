@@ -4115,7 +4115,8 @@ if(!SOL.rW){SOL.rW=1;const _sR=brdRam;brdRam=function(dt,px,pz){_sR(dt,px,pz);if
   if(k)ramMsg(RAM.log+`\nТаран: под машиной ${k===1?"боец — погиб":"бойцы ("+k+") — погибли"}.`);};}
 /* прямая видимость: true — луч от a до b ничем не перекрыт */
 function solOpaque(e){try{if(typeof bIsGl==="function"&&bIsGl(e))return false;}catch(x){}return e.m!=="glass"&&e.m!=="tglass";}
-function losClear(a,b,skip){const dir=b.clone().sub(a),dist=dir.length();if(dist<1.5)return true;dir.multiplyScalar(1/dist);const o=a.clone().addScaledVector(dir,.4),far=dist-1.6;
+function losClear(a,b,skip){if(skip&&skip.g){const v0=skip.g.visible;skip.g.visible=false;try{return losClear0(a,b,skip);}finally{skip.g.visible=v0;}}return losClear0(a,b,skip);}
+function losClear0(a,b,skip){const dir=b.clone().sub(a),dist=dir.length();if(dist<1.5)return true;dir.multiplyScalar(1/dist);const o=a.clone().addScaledVector(dir,.4),far=dist-1.6;
   try{const h=wpRay(o,dir,far);if(h&&h.dist<far)return false;}catch(e){}
   try{if(S.bld&&BLD&&BLD.g.visible){BLD.g.updateMatrixWorld(true);const oL=BLD.g.worldToLocal(o.clone()),dL=BLD.g.worldToLocal(o.clone().add(dir)).sub(oL).normalize();const H=bTrace([oL.x,oL.y,oL.z],[dL.x,dL.y,dL.z],far);
     if(H.some(h=>h.t0<far&&solOpaque(h.e)))return false;}}catch(e){}
