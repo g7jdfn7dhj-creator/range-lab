@@ -686,14 +686,14 @@
               if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break;
               vec3 s = texture2D(tDiffuse, uv).rgb;
               float lum = dot(s, vec3(0.2126, 0.7152, 0.0722));
-              float skyMask = smoothstep(0.62, 1.05, lum);
+              float skyMask = smoothstep(0.55, 0.96, lum);
               acc += s * skyMask * decay;
               decay *= 0.955;
             }
             acc /= max(uSamples, 1.0);
             float radial = exp(-distToSun * 1.45);
             float dust = 1.0 + uDust * 0.35 * sin(vUv.x * 18.0 + uTime * 0.25) * cos(vUv.y * 12.0 - uTime * 0.18);
-            col += acc * uSunCol * (uWeight * 0.78 * uSunVis * dust) + uSunCol * radial * (0.09 * uWeight * uSunVis * (0.5 + 0.5 * uDust));
+            col += acc * uSunCol * (uWeight * 1.15 * uSunVis * dust) + uSunCol * radial * (0.16 * uWeight * uSunVis * (0.5 + 0.5 * uDust));
           }
           if (uBurstInt > 0.005) {
             vec2 bd = vUv - uBurstPos;
@@ -894,7 +894,7 @@
     if (V47.volPass && V47.volPass.uniforms){
       const u = V47.volPass.uniforms;
       u.uTime.value = t;
-      const sunDir = V47._v3.copy(sun.position).normalize();
+      const sunDir = V47._v3.copy(sun.position).sub(sun.target ? sun.target.position : V47._v3.clone().set(0,0,0)).normalize();
       const camDir = new THREE.Vector3();
       camera.getWorldDirection(camDir);
       const facing = camDir.dot(sunDir);
