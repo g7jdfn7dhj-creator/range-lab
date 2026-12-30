@@ -22,6 +22,8 @@
       volDust: 0,
       raymarchExp: 0,
       physGlass: false,
+      transGlass: false,
+      grassScale: 0.30,
       dispScale: 0,
       rockCount: 120,
       propCount: 16,
@@ -38,6 +40,8 @@
       volDust: 0.45,
       raymarchExp: 0,
       physGlass: false,
+      transGlass: false,
+      grassScale: 0.65,
       dispScale: 0.03,
       rockCount: 280,
       propCount: 32,
@@ -54,6 +58,8 @@
       volDust: 0.8,
       raymarchExp: 1,
       physGlass: true,
+      transGlass: false,
+      grassScale: 1.0,
       dispScale: 0.06,
       rockCount: 480,
       propCount: 48,
@@ -70,6 +76,8 @@
       volDust: 1.0,
       raymarchExp: 2,
       physGlass: true,
+      transGlass: true,
+      grassScale: 1.0,
       dispScale: 0.09,
       rockCount: 720,
       propCount: 64,
@@ -302,7 +310,7 @@
         color: baseColor,
         roughness: 0.06,
         metalness: 0.08,
-        transmission: tier.physGlass ? 0.56 : 0.0,
+        transmission: tier.transGlass ? 0.52 : 0.0,
         ior: 1.52,
         thickness: 0.35,
         clearcoat: tier.physGlass ? 1.0 : 0.35,
@@ -310,7 +318,7 @@
         reflectivity: 0.95,
         envMapIntensity: tier.physGlass ? 1.75 : 1.1,
         transparent: true,
-        opacity: tier.physGlass ? 0.88 : (opacity || 0.72)
+        opacity: tier.transGlass ? 0.88 : (opacity || 0.70)
       });
     } else {
       m = new THREE.MeshStandardMaterial({
@@ -982,12 +990,22 @@
         pm.count = Math.min(pm.userData.maxCount || tier.propCount, tier.propCount);
       }
 
-      // Update MeshPhysical glass transmission/clearcoat
+      // Clear volPass reference when disabled on low
+      if (tier.volLight <= 0) V47.volPass = null;
+
+      // Scale grass instance count for phone-safe low tier
+      if (V47.ctx && V47.ctx.WORLD && V47.ctx.WORLD.grass){
+        const gr = V47.ctx.WORLD.grass;
+        if (!gr.userData.v47BaseCount) gr.userData.v47BaseCount = gr.count;
+        gr.count = Math.max(100, Math.round(gr.userData.v47BaseCount * (tier.grassScale || 1.0)));
+      }
+
+      // Update MeshPhysical glass clearcoat / transmission
       V47.glassMats.forEach(m => {
-        if ("transmission" in m) m.transmission = tier.physGlass ? 0.56 : 0.0;
+        if ("transmission" in m) m.transmission = tier.transGlass ? 0.52 : 0.0;
         if ("clearcoat" in m) m.clearcoat = tier.physGlass ? 1.0 : 0.35;
-        m.opacity = tier.physGlass ? 0.88 : (m.userData.baseOpacity || 0.72);
-        m.envMapIntensity = tier.physGlass ? 1.75 : 1.05;
+        m.opacity = tier.transGlass ? 0.88 : (m.userData.baseOpacity || 0.70);
+        m.envMapIntensity = tier.physGlass ? 1.85 : 1.05;
         m.needsUpdate = true;
       });
 
